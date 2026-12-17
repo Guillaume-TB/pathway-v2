@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pathway course planner</title>
+<meta name="claude:search" content="A clickable prototype of a student course registration website called Pathway. Students sign in, say whether they know the system (first-timers get a guided tour), can ask an AI assistant chat in the corner, fill in a profile with their programme, languages and career goal, browse a course catalog sorted by fit with language and eligibility labels, build an auto-saved shortlist with backups on a weekly timetable, track their degree requirements, follow registration and waitlist status, and ask for support. A step-by-step journey bar guides the student; pain point tags can be shown for the design team. Calm sage green and warm paper colours.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product: calm, reassuring, a shipped student web app
+   IDEA a travel pass for the semester: one route from "not ready" to "registered", every stop visible
+   PICTURE the live semester timetable and requirement meters, drawn from the student's shortlist
+   COLOUR warm paper #f7f4ee ground, sage green #2f7563 dominant (calm, reassuring), pale sage support, soft terracotta only for real problems
+   TYPE Plus Jakarta Sans display + Inter text
+   LAYOUT calm top bar, then the 4-step journey stepper always visible; one main task per screen and a Next step button at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#f7f4ee,#121a18);--ink:light-dark(#1f2a27,#e9efec);--mute:light-dark(#66736f,#9fb0aa);--line:light-dark(#e4ded3,#2a3532);--card:light-dark(#fffdf9,#18221f);--soft:light-dark(#e6f0eb,#1f2e29);--blue:light-dark(#2f7563,#7cc4ae);--blueink:light-dark(#ffffff,#10201b);--coral:light-dark(#b8664a,#e6a088);--coralsoft:light-dark(#fbefe8,#33231d);--ok:light-dark(#3d7d57,#86c99f);--oksoft:light-dark(#e8f3ec,#1a2d22);--warn:light-dark(#8a6a1f,#e0c070);--warnsoft:light-dark(#fbf3df,#2f2814)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4vw,40px);text-wrap:balance}
+h2{font-size:22px}
+h3{font-size:17px}
+p{margin:0}
+a{color:var(--blue)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.top{position:sticky;top:0;z-index:20;background:var(--blue);color:var(--blueink);display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px max(3vw,16px)}
+.logo{display:flex;align-items:center;gap:10px;font:800 20px "Plus Jakarta Sans",sans-serif;color:var(--blueink);text-decoration:none}
+.logo svg{width:30px;height:30px}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1 1 420px}
+nav a{flex:none;color:var(--blueink);text-decoration:none;padding:9px 13px;border-radius:999px;font-weight:600;font-size:15px;opacity:.85}
+nav a.on{background:var(--blueink);color:var(--blue);opacity:1}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{border:1.5px solid color-mix(in srgb,var(--blueink) 55%,transparent);background:transparent;color:var(--blueink);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;min-height:38px}
+.pill[aria-pressed=true]{background:var(--blueink);color:var(--blue)}
+.status{background:var(--oksoft);color:var(--ok);font-size:14px;padding:8px max(3vw,16px);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.status b{font-weight:600}
+main{max-width:1240px;margin:0 auto;padding:24px max(3vw,16px) 60px}
+.view{display:none}.view.on{display:block}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:20px}
+.head p{color:var(--mute);max-width:62ch;margin-top:6px}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card+.card{margin-top:20px}
+.card h2{margin-bottom:12px}
+.muted{color:var(--mute);font-size:14px}
+.btn{background:var(--blue);color:var(--blueink);border:0;border-radius:10px;padding:10px 16px;font-weight:600;min-height:44px}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.pp{display:inline-flex;align-items:center;gap:4px;background:var(--coralsoft);color:var(--coral);border:1px solid color-mix(in srgb,var(--coral) 40%,transparent);border-radius:999px;font:600 12.5px Inter,sans-serif;padding:2px 9px;cursor:pointer;white-space:nowrap;vertical-align:middle}
+.pp.top4{background:var(--coral);color:#fff}
+body.notags .pp{display:none}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+.t-ok{background:var(--oksoft);color:var(--ok)}.t-warn{background:var(--warnsoft);color:var(--warn)}.t-no{background:var(--coralsoft);color:var(--coral)}.t-info{background:var(--soft);color:var(--blue)}
+/* home */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;background:var(--soft);border-radius:20px;padding:22px;margin-bottom:20px}
+.count{display:flex;gap:10px;margin:14px 0}
+.count div{background:var(--card);border-radius:12px;padding:10px 12px;text-align:center;flex:1}
+.count b{display:block;font:800 clamp(24px,3.5vw,36px) "Plus Jakarta Sans",sans-serif;font-variant-numeric:tabular-nums}
+.count span{font-size:13px;color:var(--mute)}
+.route{list-style:none;margin:0;padding:0;position:relative}
+.route li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:8px 0;align-items:start}
+.dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--card);border:2px solid var(--line)}
+.done .dot{background:var(--blue);border-color:var(--blue);color:var(--blueink)}
+.done .st{text-decoration:line-through;color:var(--mute)}
+.route button.st{background:none;border:0;padding:0;text-align:left;font-weight:600}
+.meter{margin:12px 0}
+.meter .lab{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:5px}
+.bar{height:12px;border-radius:99px;background:var(--line);display:flex;overflow:hidden}
+.bar i{display:block;height:100%}
+.b-done{background:var(--blue)}.b-plan{background:repeating-linear-gradient(45deg,var(--blue) 0 4px,color-mix(in srgb,var(--blue) 45%,transparent) 4px 8px)}
+.src{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin-top:10px;flex-wrap:wrap}
+/* catalog */
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.filters input[type=search]{flex:1 1 260px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);min-height:44px;font-size:16px}
+.filters select{border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--card);min-height:44px;font-size:15px}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}
+.chk input{width:18px;height:18px}
+.list{display:grid;gap:12px}
+.course{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card)}
+.course h3 button{background:none;border:0;padding:0;font:inherit;text-align:left;color:var(--ink)}
+.course h3 button:hover{color:var(--blue)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:6px;align-items:center;font-size:14px;color:var(--mute)}
+.course .act{display:flex;flex-direction:column;gap:6px;align-items:end}
+.seats{font-size:13px;color:var(--mute);white-space:nowrap}
+.empty{padding:30px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:14px}
+/* drawer */
+.shade{position:fixed;inset:0;background:rgba(10,12,30,.45);z-index:40;display:none}
+.shade.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);z-index:41;overflow-y:auto;padding:22px;transform:translateX(100%);transition:transform .25s}
+.drawer.on{transform:none}
+.drawer .x{float:right;background:var(--soft);border:0;border-radius:50%;width:40px;height:40px;font-size:20px}
+.sec{border-top:1px solid var(--line);padding:14px 0}
+.sec h3{margin-bottom:6px}
+.lang{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.lang div{background:var(--soft);border-radius:10px;padding:8px;font-size:13px}
+.lang b{display:block;font-size:15px}
+.years{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.years span{border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600}
+.y1{background:var(--oksoft);color:var(--ok)}.y0{background:var(--line);color:var(--mute);text-decoration:line-through}
+.alert{border-radius:12px;padding:12px 14px;font-size:15px;margin-top:10px}
+.a-warn{background:var(--warnsoft);color:var(--ink);border-left:4px solid var(--warn)}
+.a-no{background:var(--coralsoft);border-left:4px solid var(--coral)}
+.a-ok{background:var(--oksoft);border-left:4px solid var(--ok)}
+/* plan */
+.tt{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;background:var(--card)}
+.tt .hd{font-weight:600;font-size:13px;text-align:center;padding:8px 0;border-bottom:1px solid var(--line);background:var(--soft)}
+.tt .col{position:relative;border-left:1px solid var(--line);height:560px}
+.tt .hrs{position:relative;height:560px}
+.tt .hrs span{position:absolute;right:6px;font-size:12px;color:var(--mute);transform:translateY(-50%)}
+.blk{position:absolute;left:3px;right:3px;border-radius:8px;padding:5px 7px;font-size:12px;line-height:1.25;overflow:hidden;background:var(--blue);color:var(--blueink)}
+.blk.bk{background:var(--soft);color:var(--ink);border:1.5px dashed var(--blue)}
+.blk.clash{background:var(--coral);color:#fff}
+.blk b{display:block;font-size:12.5px}
+.sl{list-style:none;margin:0;padding:0}
+.sl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sl li:last-child{border-bottom:0}
+.sl .ctl{display:flex;gap:6px}
+.ib{background:var(--soft);border:0;border-radius:8px;min-width:36px;height:36px;font-size:14px;font-weight:600;padding:0 8px}
+.saved{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--ok);font-weight:600}
+/* register */
+.rounds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:6px 0 4px}
+.rounds div{border-top:4px solid var(--line);padding:10px 10px 0 0;font-size:14px}
+.rounds div.now{border-color:var(--blue)}
+.rounds div.me b{color:var(--blue)}
+.rounds b{display:block;font-size:15px}
+.queue{background:var(--soft);border-radius:16px;padding:18px;margin:14px 0;display:none}
+.queue.on{display:block}
+.qbar{height:14px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0}
+.qbar i{display:block;height:100%;background:var(--blue);width:0;transition:width .3s}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+/* help */
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--blue);display:grid;place-items:center;font-weight:700}
+.field{display:grid;gap:6px;margin-bottom:12px}
+.field label{font-weight:600;font-size:14px}
+.field input,.field select,.field textarea{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);font-size:16px}
+.ticket{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
+.tl{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tl span{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--line);color:var(--mute)}
+.tl span.on{background:var(--blue);color:var(--blueink)}
+/* popover */
+.pop{position:fixed;z-index:60;left:50%;bottom:20px;transform:translateX(-50%);width:min(520px,calc(100% - 32px));background:var(--ink);color:var(--bg);border-radius:14px;padding:16px 18px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.pop.on{display:block}
+.pop q{display:block;font-style:italic;margin-top:8px;opacity:.9}
+.pop .x{position:absolute;top:8px;right:8px;background:transparent;border:0;color:inherit;font-size:20px;width:36px;height:36px}
+.toast{position:fixed;z-index:61;left:50%;top:76px;transform:translateX(-50%);background:var(--ok);color:#fff;border-radius:10px;padding:10px 16px;font-weight:600;display:none}
+.toast.on{display:block}
+.rank{font-variant-numeric:tabular-nums;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;min-height:42px}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips label:has(input:checked){background:var(--blue);border-color:var(--blue);color:var(--blueink)}
+.chips label:has(input:focus-visible){outline:3px solid var(--coral)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.pp.g{background:var(--oksoft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.reco{display:block;font-size:14px;color:var(--ok);margin-top:6px}
+.rl{list-style:none;padding:0;margin:0}.rl li{padding:9px 0;border-bottom:1px solid var(--line)}.rl li:last-child{border:0}
+.rl button{background:none;border:0;padding:0;font-weight:600;text-align:left;color:var(--ink)}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.grid,.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.course{grid-template-columns:minmax(0,1fr)}.course .act{align-items:start;flex-direction:row;flex-wrap:wrap}.lang{grid-template-columns:repeat(2,minmax(0,1fr))}.rounds{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}.tt{grid-template-columns:34px repeat(5,minmax(0,1fr))}.blk{font-size:10.5px;padding:3px}.blk b{font-size:11px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;flex:none}}
+.top{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);padding:12px max(3vw,16px)}
+.logo{color:var(--ink)}
+.logo svg rect{fill:var(--blue)}
+.tools a{color:var(--mute);font-size:14px;font-weight:600;text-decoration:none;padding:8px 6px}
+.tools a:hover{color:var(--blue)}
+.pill{border-color:var(--line);color:var(--mute);min-height:36px}
+.pill[aria-pressed=true]{background:var(--soft);color:var(--blue);border-color:var(--soft)}
+.journey{background:var(--card);border-bottom:1px solid var(--line);padding:10px max(3vw,16px);position:sticky;top:62px;z-index:19}
+.journey nav{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;overflow:visible}
+.journey a{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 0;text-decoration:none;color:var(--mute);border-radius:0;opacity:1;position:relative;font-size:15px}
+.journey a::after{content:"";flex:1;height:2px;background:var(--line);margin-left:6px}
+.journey a:last-child::after{display:none}
+.journey a.done::after{background:var(--blue)}
+.journey .n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:700;font-size:14px;background:var(--card)}
+.journey a.done .n{background:var(--soft);border-color:var(--blue);color:var(--blue)}
+.journey a.on{color:var(--ink);background:none}
+.journey a.on .n{background:var(--blue);border-color:var(--blue);color:var(--blueink)}
+.journey b{display:block;font-weight:600;white-space:nowrap}
+.journey small{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap}
+.pp{background:transparent;color:var(--mute);border:1px dashed var(--line);font-weight:500;font-size:12px}
+.pp.top4{background:transparent;color:var(--coral);border:1px solid color-mix(in srgb,var(--coral) 45%,transparent)}
+.pp.g{background:transparent}
+.hero{background:var(--soft)}
+.course{border-color:var(--line)}
+.blk.clash{background:var(--coral)}
+.next{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.next .muted{max-width:60ch}
+.nextcard{display:grid;gap:12px;align-content:center}
+.nextcard .big{font:700 24px/1.2 "Plus Jakarta Sans",sans-serif}
+details.more summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:15px;padding:10px 0;list-style:none}
+details.more[open]{flex-basis:100%}
+details.more .filters{margin:8px 0 0}
+.calm{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ok);margin:0 0 14px}
+.calm::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ok)}
+@media(max-width:760px){.journey small{display:none}.journey a{gap:6px;font-size:13.5px}.journey b{white-space:normal;line-height:1.2}.journey .n{width:28px;height:28px}}
+@media(max-width:480px){.journey b{font-size:12px}.journey a::after{display:none}.journey a{flex-direction:column;align-items:center;text-align:center;padding:4px 2px}}
+@media(max-width:600px){.journey{position:static}.top{flex-wrap:nowrap}.tools{flex-wrap:nowrap}}
+body.pre .journey,body.pre .tools,body.pre .fab{display:none}
+.gate{min-height:calc(100svh - 160px);display:grid;place-items:center;padding:20px 0}
+.gatebox{width:min(460px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px}
+.gatebox h1{font-size:32px;margin-bottom:6px}
+.gatewide{width:min(760px,100%)}
+.gatepic{height:120px;border-radius:16px;background:var(--soft);margin:-8px -8px 22px;display:block;width:calc(100% + 16px)}
+.ssobtn{width:100%;margin-top:4px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:16px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0 6px}
+.choice{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;text-align:left;display:grid;gap:6px;min-height:150px;align-content:start}
+.choice:hover,.choice[aria-pressed=true]{border-color:var(--blue);background:var(--soft)}
+.choice b{font:700 18px "Plus Jakarta Sans",sans-serif}
+.choice .ic{width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:var(--blue);font-weight:800}
+.choice[aria-pressed=true] .ic{background:var(--blue);color:var(--blueink)}
+.tour{position:fixed;inset:0;z-index:70;display:none}
+.tour.on{display:block}
+.tourcard{position:fixed;z-index:72;width:min(380px,calc(100% - 32px));background:var(--card);border-radius:16px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.tourcard h3{margin-bottom:6px}
+.tourcard .row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:8px}
+.hl{position:relative;z-index:71;box-shadow:0 0 0 4px var(--blue),0 0 0 9999px rgba(20,30,27,.55);border-radius:12px}
+.fab{position:fixed;right:20px;bottom:20px;z-index:50;background:var(--blue);color:var(--blueink);border:0;border-radius:999px;padding:14px 20px;font-weight:700;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.18);min-height:52px}
+.fab svg{width:22px;height:22px}
+.chat{position:fixed;right:20px;bottom:86px;z-index:51;width:min(380px,calc(100% - 24px));height:min(560px,calc(100svh - 120px));background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.2);display:none;flex-direction:column;overflow:hidden}
+.chat.on{display:flex}
+.chathd{background:var(--blue);color:var(--blueink);padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+.chathd small{display:block;opacity:.85;font-size:12.5px}
+.chathd button{background:transparent;border:0;color:inherit;font-size:22px;width:36px;height:36px}
+.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 13px;border-radius:14px;font-size:15px;line-height:1.45;white-space:pre-wrap}
+.m.bot{background:var(--soft);align-self:flex-start;border-bottom-left-radius:4px}
+.m.me{background:var(--blue);color:var(--blueink);align-self:flex-end;border-bottom-right-radius:4px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+.sugg button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:13.5px}
+.chatin{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.chatin input{flex:1;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;background:var(--bg)}
+.disc{font-size:12px;color:var(--mute);padding:0 14px 8px}
+@media(max-width:600px){.choices{grid-template-columns:minmax(0,1fr)}.choice{min-height:0}.fab span{display:none}.fab{padding:14px}.chat{right:12px;bottom:80px}}
+.simple,#v-profile .head{max-width:680px;margin-left:auto;margin-right:auto}
+.fold summary span:last-child{margin-left:auto}
+.simple .card+.card,.simple .card+details{margin-top:16px}
+.fold summary,.fold2 summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.fold summary::after,.fold2 summary::after{content:"▾";color:var(--mute)}
+.fold[open] summary::after,.fold2[open] summary::after{content:"▴"}
+.fold2 summary{color:var(--blue);font-size:15px;justify-content:flex-start}
+.menu{position:relative}
+.menu summary{list-style:none;cursor:pointer;display:flex;align-items:center}
+.menu summary::-webkit-details-marker{display:none}
+.menubox{position:absolute;right:0;top:calc(100% + 8px);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px;min-width:210px;z-index:30;display:grid}
+.mi{background:none;border:0;text-align:left;padding:11px 12px;border-radius:10px;font-size:15px;color:var(--ink)!important;text-decoration:none;font-weight:500!important}
+.mi:hover{background:var(--soft)}
+.mi[aria-pressed=true]{color:var(--blue)!important}
+.ill{width:100%;height:150px;border-radius:16px;background:var(--soft);display:block;margin:10px 0 18px}
+.introtx h2{font-size:28px;margin-bottom:10px}
+.introtx p{font-size:17px;margin-bottom:10px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.cmp div{border-radius:12px;padding:12px 14px;background:var(--bg);border:1px solid var(--line);font-size:15px}
+.cmp b{display:block;font-size:13px;color:var(--mute);font-weight:600;margin-bottom:2px}
+.cmp div.here{background:var(--soft);border-color:var(--blue)}
+.dots{display:flex;gap:6px;justify-content:center;margin:16px 0}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--blue);width:22px;border-radius:99px}
+.row2{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:600px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.restart{position:fixed;left:16px;bottom:16px;z-index:55;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:600;font-size:14px;min-height:44px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.restart:hover{border-color:var(--blue);color:var(--blue)}
+.ctable{background:var(--card);border:1px solid var(--line);border-radius:14px;border-collapse:separate;border-spacing:0;overflow:hidden}
+.ctable th{background:var(--soft);padding:0;border-bottom:1px solid var(--line)}
+.sortb{background:none;border:0;padding:12px 10px;font-weight:600;font-size:13px;color:var(--ink);white-space:nowrap;width:100%;text-align:left;min-height:44px}
+.sortb:hover{color:var(--blue)}
+.ctable td{padding:12px 10px;vertical-align:middle}
+.ctable tbody tr:hover{background:color-mix(in srgb,var(--soft) 50%,transparent)}
+.ctable tr:last-child td{border-bottom:0}
+.ctable tr.dim td{opacity:.6}
+.cname{background:none;border:0;padding:0;font-weight:600;text-align:left;color:var(--ink);font-size:15px}
+.cname:hover{color:var(--blue);text-decoration:underline}
+.sm2{display:block;font-size:13px}
+.nw{white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.low{color:var(--coral);font-weight:600}
+.fitb{background:var(--blue);color:var(--blueink);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+@media(max-width:600px){.ctable td.num{text-align:right}.ctable thead{display:none}.ctable tr{border-bottom:1px solid var(--line);padding:8px 10px}.ctable td{padding:4px 0}}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fact{background:var(--soft);border-radius:12px;padding:10px 12px}
+.fact span{display:block;font-size:12.5px;color:var(--mute)}
+.fact b{font-size:15px}
+.dact{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.dsec{border-top:1px solid var(--line)}
+.dsec:last-of-type{border-bottom:1px solid var(--line)}
+.dsec summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:14px 0;font-weight:600;min-height:48px}
+.dsec summary::-webkit-details-marker{display:none}
+.dsec summary::after{content:"+";margin-left:auto;font-size:20px;color:var(--blue);font-weight:400}
+.dsec[open] summary::after{content:"–"}
+.dbody{padding:0 0 14px}
+@media(max-width:480px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.passed{list-style:none;margin:0 0 12px;padding:0}
+.passed li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.passed li>span:first-child{flex:1}
+.addp{display:flex;gap:8px;flex-wrap:wrap}
+.addp input{flex:1 1 200px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;background:var(--card)}
+.addp select{border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:15px;background:var(--card)}
+@media(prefers-reduced-motion:reduce){.drawer,.qbar i{transition:none}}
+/* v10: sidebar, icons, per-page tours, sources */
+.ico{width:18px;height:18px;flex:none;vertical-align:-3px}
+.btn .ico{margin-left:2px}
+.head h1{font-size:clamp(26px,3vw,32px)}
+.head p{font-size:15px}
+.side,.sidelab,.sidehelp{display:none}
+@media(min-width:1000px){
+ body:not(.pre) main{margin-left:248px;max-width:1100px}
+ .journey{position:fixed;left:0;top:63px;bottom:0;width:236px;border-bottom:0;border-right:1px solid var(--line);padding:18px 12px 80px;overflow-y:auto;z-index:18}
+ .journey nav{display:flex;flex-direction:column;gap:2px}
+ .journey a{padding:9px 10px;border-radius:12px;gap:12px}
+ .journey a::after{display:none}
+ .journey a:hover{background:var(--soft)}
+ .journey a.on{background:var(--soft)}
+ .journey a.on b{color:var(--blue)}
+ .journey .n{width:30px;height:30px}
+ .side,.sidehelp{display:flex}
+ .side .n{border:0;background:none;color:var(--mute)}
+ .side.on .n{background:none;color:var(--blue)}
+ .sidelab{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:16px 10px 6px}
+ .sidehelp{margin-top:14px;border-top:1px solid var(--line);padding-top:14px;flex-direction:column;gap:2px}
+ .explain{display:flex;align-items:center;gap:10px;background:none;border:1.5px dashed var(--line);color:var(--blue);font-weight:600;font-size:14px;border-radius:12px;padding:10px;margin-top:10px;cursor:pointer;width:100%}
+}
+.nextbtn{display:inline-flex;align-items:center;gap:8px}
+a.btn{text-decoration:none}
+.filtfor{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin:0 0 10px;padding:10px 12px;background:var(--soft);border-radius:12px}
+.filtfor b{font-weight:700;margin-right:2px}
+.fchip{background:var(--card);border-radius:99px;padding:3px 10px;font-weight:600;font-size:13px}
+.filtfor a{margin-left:auto;font-weight:600;font-size:14px}
+.ctable caption{caption-side:top;text-align:left;font-size:14px;color:var(--mute);padding:0 0 8px}
+.ctable th small{display:block;font-weight:400;font-size:11.5px;color:var(--mute)}
+.learn{display:inline-block;font-size:11.5px;font-weight:700;color:var(--blue);background:var(--soft);border-radius:99px;padding:1px 8px;margin-left:6px}
+.creq h3{font-size:15px;margin:16px 0 8px}
+.comp{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.comp li{display:flex;align-items:center;gap:10px;font-size:14.5px}
+.comp .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;font-weight:700}
+.comp .d-ok{background:var(--oksoft);color:var(--ok)}.comp .d-plan{background:var(--soft);color:var(--blue)}.comp .d-no{background:var(--line);color:var(--mute)}
+.comp .st2{margin-left:auto;font-size:13px;color:var(--mute);white-space:nowrap}
+.docbtn{display:inline-flex;align-items:center;gap:8px;margin-top:14px}
+.srcchip{display:flex;align-items:center;gap:6px;margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;color:var(--blue);cursor:pointer;text-align:left;white-space:normal;font-family:inherit}
+.srcchip.none{color:var(--coral)}
+.docm{position:fixed;z-index:65;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 28px));max-height:84vh;overflow:auto;background:var(--card);border-radius:18px;padding:24px 26px;box-shadow:0 20px 60px rgba(0,0,0,.3);display:none}
+.docm.on{display:block}
+.docm .x{position:absolute;right:14px;top:10px}
+.docm h2{font-size:22px;margin:4px 0 4px;padding-right:30px}
+.docm h4{margin:16px 0 4px;font-size:15px}
+.docm p,.docm li{font-size:14.5px;line-height:1.5}
+.docm .hit{background:color-mix(in srgb,var(--blue) 14%,transparent);border-radius:8px;padding:6px 8px;margin:0 -8px}
+.docm .stamp{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
+.docshade{position:fixed;inset:0;background:rgba(10,12,30,.45);z-index:64;display:none}
+.docshade.on{display:block}
+.tourcard .tstep{display:flex;gap:4px;margin-bottom:8px}.tourcard .tstep i{width:18px;height:4px;border-radius:2px;background:var(--line)}.tourcard .tstep i.on{background:var(--blue)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#home" aria-label="Pathway home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M8 24c4-10 12-2 16-16" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="8" cy="24" r="3" fill="var(--coral)"/><circle cx="24" cy="8" r="3" fill="#fff"/></svg>Pathway</a>
+  <div class="tools" style="margin-left:auto">
+    <a href="#help">Help</a>
+    <details class="menu"><summary class="pill" aria-label="Menu">Mira ▾</summary><div class="menubox">
+      <button class="mi" id="langBtn" aria-pressed="false">中文</button>
+      <button class="mi" id="tagBtn" aria-pressed="false">Show pain points</button>
+      <a class="mi" href="#pains">For the team</a>
+      <a class="mi" href="#login" id="signout">Sign out</a>
+    </div></details>
+  </div>
+</header>
+<div class="journey"><nav id="nav" aria-label="Your registration journey"></nav></div>
+<main>
+<section class="view" id="v-login">
+  <div class="gate"><div class="gatebox">
+    <svg class="gatepic" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="120" fill="var(--soft)"/><path d="M0 95 C80 70 140 110 220 80 S340 50 400 60 V120 H0Z" fill="color-mix(in srgb,var(--blue) 22%,transparent)"/><path d="M40 92 C120 40 200 100 270 55 S350 30 370 28" stroke="var(--blue)" stroke-width="4" fill="none" stroke-dasharray="2 10" stroke-linecap="round"/><circle cx="40" cy="92" r="9" fill="var(--blue)"/><circle cx="370" cy="28" r="11" fill="var(--card)" stroke="var(--blue)" stroke-width="4"/><path d="M365 28l4 4 7-8" stroke="var(--blue)" stroke-width="3" fill="none"/></svg>
+    <h1>Welcome to Pathway</h1>
+    <p class="muted" style="margin-bottom:20px">Plan and register your courses in one calm place.</p>
+    <form id="login">
+      <div class="field"><label for="lId">Student ID</label><input id="lId" value="61247031S" autocomplete="username"></div>
+      <div class="field"><label for="lPw">Password</label><input id="lPw" type="password" value="demo-password" autocomplete="current-password"></div>
+      <button class="btn ssobtn" type="submit">Sign in</button>
+    </form>
+    <div class="or">or</div>
+    <button class="btn ghost ssobtn" id="sso">Continue with university single sign-on</button>
+    <p class="muted" style="margin-top:16px;font-size:13px">Your plan is saved to your account, so you never lose it, on any device. <span class="pp" data-p="P07">P07</span></p>
+    <p class="muted" style="margin-top:6px;font-size:13px">Demo: any ID and password work. "Restart demo" (bottom left) starts over from here.</p>
+  </div></div>
+</section>
+
+<section class="view" id="v-intro">
+  <div class="gate"><div class="gatebox gatewide">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><p class="muted" id="introN"></p><button class="btn ghost sm" id="introSkip">Skip</button></div>
+    <div id="introC"></div>
+    <div class="dots" id="introD"></div>
+    <div class="row2"><button class="btn ghost" id="introP">Back</button><button class="btn" id="introX">Next</button></div>
+    <p class="muted" style="margin-top:14px;font-size:13px">For students new to the system <span class="pp g" data-p="G11">G11</span> <span class="pp" data-p="P05">P05</span> <span class="pp top4" data-p="P01">P01</span></p>
+  </div></div>
+</section>
+
+<section class="view" id="v-welcome">
+  <div class="gate"><div class="gatebox gatewide">
+    <p class="muted">Signed in · two quick questions</p>
+    <h1>Have you registered for courses here before?</h1>
+    <p class="muted">We'll adapt the help you get. You can change this any time in Help. <span class="pp g" data-p="G11">G11</span> <span class="pp" data-p="P05">P05</span></p>
+    <div class="field" style="max-width:340px;margin-top:18px"><label for="home">Where did you study before?</label><select id="home"><option value="fr">France</option><option value="us">United States</option><option value="in">India</option><option value="de">Germany</option><option value="tw">Taiwan</option><option value="other">Somewhere else</option></select></div>
+    <div class="choices" id="fam">
+      <button class="choice" data-fam="new"><span class="ic">1</span><b>It's my first time</b><span class="muted">Show me a short guided tour and explain each step.</span></button>
+      <button class="choice" data-fam="some"><span class="ic">2</span><b>Once or twice</b><span class="muted">Give me tips on the steps that confuse people.</span></button>
+      <button class="choice" data-fam="pro"><span class="ic">3</span><b>I know it well</b><span class="muted">Skip the tour, take me straight to my plan.</span></button>
+    </div>
+  </div></div>
+</section>
+<section class="view" id="v-home">
+  <div class="simple">
+    <h1 id="hello">Hi Mira</h1>
+    <p class="muted" id="count" style="margin:8px 0 22px"></p>
+    <div class="card nextcard" id="route"></div>
+    <details class="card fold" open id="credfold"><summary><span>What you need to graduate</span><span class="muted" id="credsum"></span></summary>
+      <div id="reqs"></div>
+      <div class="creq" id="comp"></div>
+      <button class="btn ghost sm docbtn" data-doc="rules" type="button">ICDOC Official graduation requirements</button>
+      <div class="src"><span class="tag t-ok">Official</span> From the Global Business requirements 2026–27, checked 2 Dec 2026 <span class="pp top4" data-p="P04">P04</span></div>
+    </details>
+    <p class="muted" style="margin-top:14px"><span id="sub"></span> · <a href="#profile">Edit</a></p>
+    <div hidden><p id="recoWhy"></p><ul id="recoList"></ul></div>
+  </div>
+</section>
+
+<section class="view" id="v-profile">
+  <div class="head"><div><h1>About you</h1><p>One minute. Pathway then shows only what applies to you. <span class="pp g" data-p="G10">G10</span> <span class="pp g" data-p="G11">G11</span> <span class="pp top4" data-p="P02">P02</span> <span class="pp" data-p="P05">P05</span></p></div><span class="saved" id="psaved"></span></div>
+  <form id="prof" class="simple">
+    <div class="card">
+      <h2>From your student record</h2>
+      <p id="recsum" style="margin-bottom:8px"></p>
+      <details class="fold2"><summary>Not right? Edit</summary>
+        <div class="two" style="margin-top:12px">
+          <div class="field"><label for="pName">First name</label><input id="pName" autocomplete="given-name"></div>
+          <div class="field"><label for="pType">Student status</label><select id="pType"><option>International student</option><option>Local student</option><option>Exchange student</option></select></div>
+          <div class="field"><label for="pProg">Programme</label><select id="pProg"><option>Global Business (MBA)</option><option>Graduate Inst. of Management</option><option>Design (master's)</option></select></div>
+          <div class="field"><label for="pTrack">Track</label><select id="pTrack"><option>Marketing</option><option>Finance</option><option>Strategy and innovation</option></select></div>
+          <div class="field"><label for="pYear">Year</label><select id="pYear"><option>1st year, 1st semester</option><option>1st year, 2nd semester</option><option>2nd year</option></select></div>
+          
+        </div>
+      </details>
+    </div>
+    <div class="card">
+      <h2>Courses you've already passed <span class="pp" data-p="P12">P12</span></h2>
+      <p class="muted" style="margin-bottom:10px">Used to check prerequisites. Passed a course at another university? Just type its name, no code needed.</p>
+      <ul class="passed" id="passedList"></ul>
+      <div class="addp">
+        <input id="pNew" list="subjects" placeholder="e.g. Accounting" aria-label="Course name">
+        <select id="pWhere" aria-label="Where"><option>Another university</option><option>NTNU</option><option>Exchange semester</option><option>Online course (MOOC)</option></select>
+        <button class="btn ghost" type="button" id="pAdd">Add</button>
+      </div>
+      <datalist id="subjects"><option>Accounting</option><option>Financial Accounting</option><option>Statistics</option><option>Microeconomics</option><option>Macroeconomics</option><option>Marketing</option><option>Finance</option><option>Business Mandarin</option><option>Python programming</option></datalist>
+    </div>
+    <div class="card">
+      <h2>Three quick questions <span class="pp top4" data-p="P02">P02</span> <span class="pp g" data-p="G13">G13</span></h2>
+      <div class="field"><label for="pLang">1. Which courses can you follow?</label><select id="pLang"><option value="en">English only</option><option value="mixed">English, or Mandarin with English slides</option><option value="zh">English and Mandarin</option></select></div>
+      <div class="field"><label for="pGoal">2. What job do you want after your degree?</label><select id="pGoal"><option value="brand">Brand or marketing manager</option><option value="data">Marketing data and analytics</option><option value="ux">UX and product</option><option value="hr">HR and people</option><option value="consult">Consulting</option><option value="unsure">Not sure yet</option></select></div>
+      <div class="field"><label>3. Topics you enjoy</label><div class="chips" id="pInt"></div></div>
+      <details class="fold2"><summary>More preferences (optional)</summary>
+        <div class="two" style="margin-top:12px">
+          <div class="field"><label for="pLoad">Workload</label><select id="pLoad"><option value="9">Light, 9 credits</option><option value="12">Normal, 12 credits</option><option value="15">Heavy, 15+ credits</option></select></div>
+          <div class="field"><label for="pTime">Times I can't attend</label><select id="pTime"><option value="">None</option><option value="eve">Evenings after 18:00</option><option value="fri">Fridays</option></select></div>
+        </div>
+      </details>
+    </div>
+    <ul id="pEff" hidden></ul>
+    <div class="next" style="border:0;margin-top:8px;padding-top:0"><span class="muted">Saved as you go.</span><button class="btn nextbtn" type="submit">Next step: find courses ICARROW</button></div>
+  </form>
+</section>
+
+<section class="view" id="v-catalog">
+  <div class="head"><div><h1>Find and compare courses</h1><p>NTNU, NTU and NTUST in one table. <span class="pp" data-p="P11">P11</span> <span class="pp top4" data-p="P01">P01</span></p></div><a class="btn nextbtn" href="#plan">Next step: build your plan ICARROW</a></div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Search by name, code, teacher or topic" aria-label="Search courses">
+    <select id="fLang" aria-label="Language"><option value="">Any language</option><option value="EMI">Fully in English</option><option value="mixed">Part English</option><option value="zh">Mandarin</option></select>
+    <label class="chk"><input type="checkbox" id="fElig"> Only courses I can take <span class="pp" data-p="P12">P12</span></label>
+    <label class="chk" id="learnlab"><input type="checkbox" id="fLearn"> Chinese classes only <span class="pp g" data-p="G11">G11</span></label>
+    <details class="more"><summary>More filters</summary><div class="filters">
+    <select id="fCount" aria-label="Counts toward"><option value="">Counts toward anything</option><option>Core</option><option>Track elective</option><option>Free elective</option><option value="none">Doesn't count</option></select>
+    <select id="fSchool" aria-label="University"><option value="">All 3 universities</option><option>NTNU</option><option>NTU</option><option>NTUST</option></select>
+    <select id="fDay" aria-label="Day"><option value="">Any day</option><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option></select>
+    <label class="chk"><input type="checkbox" id="fReco" checked> Best fit for me first</label>
+    </div></details>
+  </div>
+  <div class="filtfor" id="filtfor"></div>
+  <p class="muted" id="nres" style="margin-bottom:10px"></p>
+  <div class="ctab" id="list"></div>
+  <div class="next"><span class="muted">Pick 3 to 5 courses. You can change them until registration.</span><a class="btn nextbtn" href="#plan">Next step: build your plan ICARROW</a></div>
+</section>
+
+<section class="view" id="v-plan">
+  <div class="head"><div><h1>My semester plan</h1><p>Check your week, then add a backup for each course. <span class="pp" data-p="P07">P07</span></p><span class="saved" id="saved">Saved</span></div><a class="btn nextbtn" href="#register">Next step: register ICARROW</a></div>
+  <div class="grid">
+    <div class="card">
+      <h2>Weekly timetable</h2>
+      <p class="muted" style="margin-bottom:10px">Dashed: backup</p>
+      <div class="tt" id="tt"></div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Shortlist <span id="cr" class="muted"></span></h2>
+        <ul class="sl" id="sl"></ul>
+        <p style="margin-top:12px"><a href="#catalog">Add more courses</a></p>
+      </div>
+      <div class="card" id="checks"></div>
+    </div>
+  </div>
+  <div class="next"><span class="muted">Fix any clash and add backups first.</span><a class="btn nextbtn" href="#register">Next step: register ICARROW</a></div>
+</section>
+
+<section class="view" id="v-register">
+  <div class="head"><div><h1>Registration</h1><p>When to be online, and your result for each course. <span class="pp" data-p="P09">P09</span> <span class="pp" data-p="P13">P13</span></p></div><button class="btn" id="go">Simulate registration day</button></div>
+  <p class="calm">Registration system running normally <span class="pp" data-p="P08">P08</span></p>
+  <div class="card">
+    <h2>Rounds for spring 2027</h2>
+    <div class="rounds">
+      <div><b>Round 1 · current students</b>Wed 6 Jan, 10:00</div>
+      <div class="now me"><b>Round 1 · first-years (you)</b>Thu 7 Jan, 10:00</div>
+      <div><b>Round 2 · everyone</b>Wed 13 Jan, 10:00</div>
+      <div><b>Add / drop</b>15 to 26 Feb</div>
+    </div>
+    <div class="queue" id="queue">
+      <h3 id="qt">You're in the waiting room</h3>
+      <div class="qbar"><i id="qb"></i></div>
+      <p class="muted" id="qm">Your shortlist is safe while you wait. Don't refresh: this page keeps your place. <span class="pp" data-p="P08">P08</span></p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Results by course</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Course</th><th>Status</th><th>What it means for you</th></tr></thead><tbody id="res"><tr><td colspan="3" class="muted">Your results will appear here. Try "Simulate registration day".</td></tr></tbody></table></div>
+  </div>
+  <div class="next"><span class="muted">After registration, waitlists are followed here.</span><a class="btn ghost nextbtn" href="#home">Next step: back to my overview ICARROW</a></div>
+</section>
+
+<section class="view" id="v-help">
+  <div class="head"><div><h1>Help</h1><p>A short guide, a real person to ask, and students who have done it before. <span class="pp top4" data-p="P06">P06</span> <span class="pp" data-p="P03">P03</span></p></div></div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Registration in 5 steps</h2>
+        <button class="btn ghost sm" id="retour" style="margin:4px 0 10px">Show the page tours again</button> <a href="#intro" style="margin-left:8px">How registration works in Taiwan</a>
+        <p class="muted" style="margin-bottom:6px">For new and international students. Each step has a 2-minute English video. Last checked by the Office of Academic Affairs, 2 Dec 2026. <span class="pp top4" data-p="P04">P04</span></p>
+        <ol class="steps">
+          <li><div><b>Check what you need</b><br><span class="muted">See your requirements and what's left.</span></div><a href="#home">Open</a></li>
+          <li><div><b>Find courses you can take</b><br><span class="muted">Filter by English and eligibility.</span></div><a href="#catalog">Open</a></li>
+          <li><div><b>Build your plan with backups</b><br><span class="muted">One backup per course is enough.</span></div><a href="#plan">Open</a></li>
+          <li><div><b>Register in your round</b><br><span class="muted">Your plan is submitted with one tap.</span></div><a href="#register">Open</a></li>
+          <li><div><b>Follow waitlists and add/drop</b><br><span class="muted">Know exactly where you stand.</span></div><a href="#register">Open</a></li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Frequently asked</h2>
+        <details><summary><b>Can I take a course from another department?</b></summary><p class="muted" style="margin:8px 0">Yes, up to 6 credits count as free electives. Each course page says if it's open to you and who approves it. <span class="pp" data-p="P12">P12</span></p></details>
+        <details><summary><b>What happens if I accept an authorization code?</b></summary><p class="muted" style="margin:8px 0">You're enrolled directly and can't drop the course later. Pathway asks you to confirm before you use a code. <span class="pp" data-p="P14">P14</span></p></details>
+        <details><summary><b>Do NTU and NTUST credits count?</b></summary><p class="muted" style="margin:8px 0">Yes, up to 9 credits from the alliance count toward your degree. Their courses appear in the same search, with seat rules shown. <span class="pp" data-p="P11">P11</span></p></details>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Ask a question</h2>
+        <form id="ask">
+          <div class="field"><label for="topic">Topic</label><select id="topic"><option>Requirements and credits</option><option>Eligibility or approval</option><option>System problem</option><option>Waitlist and add/drop</option></select></div>
+          <div class="field"><label for="msg">Your question</label><textarea id="msg" rows="3">Does MGT630 Human Resource Management count toward my degree?</textarea></div>
+          <button class="btn" type="submit">Send question</button>
+        </form>
+        <p class="muted" style="margin-top:10px">Goes to the right office automatically. You can follow it here, no need to go in person.</p>
+        <div id="tickets"></div>
+      </div>
+      <div class="card">
+        <h2>Ask a student</h2>
+        <p class="muted">Second-year buddies from your programme, volunteering for first-years.</p>
+        <p style="margin-top:10px"><b>Jun, Marketing track</b> · usually replies in a few hours<br><b>Sofia, Global Business</b> · online now</p>
+        <button class="btn ghost sm" style="margin-top:10px" id="buddy">Message a buddy</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-pains">
+  <div class="head"><div><h1>Pain points behind each feature</h1><p>For the team and testers: every feature in this prototype answers one of the 14 pain points from our 7 interviews, ranked by RICE. The top 4 are filled in coral. Turn "Pain tags" off in the top bar to hide tags during user tests.</p></div></div>
+  <div class="card"><div class="scroll"><table class="stack"><thead><tr><th class="rank">Rank</th><th>Pain point</th><th class="rank">RICE</th><th>Feature in Pathway</th><th>Where</th></tr></thead><tbody id="ptab"></tbody></table></div></div>
+  <div class="card">
+    <h2>Five test tasks for student testers</h2>
+    <ol>
+      <li>Find a marketing elective taught fully in English that you can take on a Tuesday, and add it to your plan. (P01, P02, P12)</li>
+      <li>Check whether the HR course counts toward your degree, and how you know the answer is current. (P02, P04)</li>
+      <li>Your first choice clashes with another course. Fix the clash and add a backup. (P07)</li>
+      <li>Run registration day. For each course, say whether you are in, and what to do next. (P08, P09)</li>
+      <li>You're not sure about a rule. Get an answer without going to the office. (P06)</li>
+    </ol>
+  </div>
+</section>
+<p class="muted" style="margin-top:30px">Prototype by a student design team for a Value Innovation course. Pathway is a fictional product; courses, people and dates are sample data.</p>
+</main>
+
+<div class="shade" id="shade"></div>
+<aside class="drawer" id="drawer" aria-label="Course details"></aside>
+<div class="pop" id="pop" role="dialog"><button class="x" id="popx" aria-label="Close">×</button><div id="popc"></div></div>
+<div class="toast" id="toast"></div>
+<div class="docshade" id="docshade"></div>
+<div class="docm" id="docm" role="dialog" aria-label="Official document"><button class="x" id="docx" aria-label="Close">×</button><div id="docc"></div></div>
+<button class="restart" id="restart" title="Clear everything and start again from the sign-in screen">↺ Restart demo</button>
+<div class="tour" id="tour"></div>
+<div class="tourcard" id="tourcard" style="display:none" role="dialog" aria-live="polite"></div>
+<button class="fab" id="fab" aria-label="Ask the Pathway assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" stroke-linejoin="round"/><circle cx="9" cy="10.5" r="1" fill="currentColor"/><circle cx="12" cy="10.5" r="1" fill="currentColor"/><circle cx="15" cy="10.5" r="1" fill="currentColor"/></svg><span>Ask Pathway</span></button>
+<div class="chat" id="chat" role="dialog" aria-label="Pathway assistant">
+  <div class="chathd"><div><b>Pathway assistant</b><small>AI · cites official NTNU sources</small></div><button id="chatx" aria-label="Close">×</button></div>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="sugg" id="sugg"></div>
+  <p class="disc">Every answer links the official rule it comes from. If no rule covers it, the assistant sends you to the right office. <span class="pp top4" data-p="P06">P06</span></p>
+  <form class="chatin" id="chatf"><input id="chatq" placeholder="Ask about courses, credits, registration…" aria-label="Your question"><button class="btn sm" type="submit">Send</button></form>
+</div>
+
+<script>
+{
+const PAINS={
+P01:{n:"Scattered or incomplete course information",r:1,s:"36,940",q:"The information was scattered through my email… I had to check each course every time and note it down.",f:"One complete page per course, the same sections for every course; missing syllabi flagged.",w:"#catalog"},
+P02:{n:"Unclear requirements, English courses and language",r:2,s:"31,662",q:"What credits I needed was super unclear… The medium is Chinese, but the slides are in English.",f:"\"Counts toward\" on every course, a live requirement tracker, and a 4-part language label.",w:"#home"},
+P04:{n:"No authoritative or current source of rules",r:3,s:"21,109",q:"They pointed me to a PDF of my degree requirements from years ago.",f:"Official badge with the office and date of last check on every rule.",w:"#home"},
+P06:{n:"Support gap: slow, unclear or no real help",r:4,s:"21,108",q:"The lack of support from the people in the office.",f:"AI assistant (bottom right) for quick answers, questions routed to a named office with a reply time, and student buddies.",w:"#help"},
+P05:{n:"Anxiety, stress and frustration",r:5,s:"15,831",q:"I'm anxious. I hope I get my class, like everybody.",f:"Guided tour for first-timers, a 4-step journey bar, a countdown, and backups tried automatically.",w:"#home"},
+P12:{n:"Course eligibility unclear or closed",r:6,s:"12,666",q:"I don't know whether I can take a course.",f:"Eligibility badge with the reason and who approves; filter for courses I can take.",w:"#catalog"},
+P07:{n:"Lost progress (shortlist not saved)",r:7,s:"12,665",q:"I had to start from the beginning… I lost my favorites list.",f:"Shortlist saved on the server after each change, with backups.",w:"#plan"},
+P09:{n:"Enrolment or waitlist status unclear",r:8,s:"12,665",q:"I wasn't sure if I was actually in the class or not.",f:"Results per course in plain words: in, waitlist position and chance, next round.",w:"#register"},
+P03:{n:"Old interface, not fully in English",r:9,s:"7,916",q:"If everything was able to load in English, it would save me a lot of time.",f:"Modern interface, every page in English or Chinese with one switch.",w:"#help"},
+P11:{n:"Alliance (NTU, NTUST) courses hard to choose",r:10,s:"4,750",q:"Show all the courses of the three schools.",f:"NTU and NTUST courses in the same search, with credit and seat rules.",w:"#catalog"},
+P13:{n:"New students register last; few EMI seats",r:11,s:"4,222",q:"Of the four EMI courses the department offered, two were already full.",f:"First-year round and reserved English-taught seats, shown on the home page.",w:"#home"},
+P14:{n:"Authorization code means you can't drop",r:12,s:"3,959",q:"If you get the code, you cannot drop the class afterwards.",f:"Clear warning and confirmation before using a code.",w:"#catalog"},
+P08:{n:"System failure at registration",r:13,s:"3,518",q:"That caused a system crash, because it didn't load for a while.",f:"Status banner and a waiting room that keeps your place.",w:"#register"},
+P10:{n:"Unpredictable course offer year to year",r:14,s:"880",q:"We cannot predict the courses next year, so we cannot make a good plan.",f:"Offering history for the last 3 years and next year's forecast.",w:"#catalog"}};
+const TOP=["P01","P02","P04","P06"];
+const DAYS=["Mon","Tue","Wed","Thu","Fri"];
+// d: day, s: start hour, e: end hour; lang: lecture/slides/exams/assignments
+const C=[
+{id:"GBM701",t:"Strategic Marketing Management",dept:"Global Business",sc:"NTNU",cr:3,d:0,s:9,e:12,who:"Prof. L. Wang",lang:["EN","EN","EN","EN"],seat:[38,45],res:18,cnt:"Core",el:"ok",yrs:[1,1,1],desc:"How firms choose markets and position brands. Weekly cases, a team strategy project and a final presentation.",pre:"None",grade:"Cases 30% · project 40% · final 30%"},
+{id:"GBM715",t:"Consumer Behavior",dept:"Global Business",sc:"NTNU",cr:3,d:1,s:14,e:17,who:"Prof. H. Lin",lang:["EN","EN","EN","EN"],seat:[44,45],res:0,cnt:"Track elective",el:"ok",yrs:[1,1,1],desc:"Psychology of buying decisions, with a field study of a Taipei retailer.",pre:"None",grade:"Field study 50% · exam 50%"},
+{id:"GBM720",t:"Digital Marketing Analytics",dept:"Global Business",sc:"NTNU",cr:3,d:1,s:9,e:12,who:"Prof. C. Huang",lang:["ZH","EN","EN","EN"],seat:[20,40],res:0,cnt:"Track elective",el:"ok",yrs:[0,1,1],desc:"Web analytics, A/B tests and dashboards. Lectures in Mandarin; slides, exams and assignments in English. A TA answers questions in English.",pre:"Basic statistics",grade:"Labs 40% · project 60%"},
+{id:"GBM730",t:"Cross-cultural Marketing",dept:"Global Business",sc:"NTNU",cr:3,d:0,s:9,e:12,who:"Prof. A. Becker (visiting)",lang:["EN","EN","EN","EN"],seat:[11,30],res:0,cnt:"Track elective",el:"ok",yrs:[1,0,1],desc:"Adapting campaigns across Asian and European markets. Taught by a visiting professor: not offered every year.",pre:"None",grade:"Essays 50% · project 50%"},
+{id:"GBM700",t:"Research Methods for Business",dept:"Global Business",sc:"NTNU",cr:3,d:4,s:9,e:12,who:"Prof. M. Chen",lang:["EN","EN","EN","EN"],seat:[30,45],res:18,cnt:"Core",el:"ok",yrs:[1,1,1],desc:"Designing surveys, interviews and experiments for your thesis.",pre:"None",grade:"Proposal 60% · exam 40%"},
+{id:"MGT630",t:"Human Resource Management",dept:"Graduate Inst. of Management (HR)",sc:"NTNU",cr:3,d:3,s:14,e:17,who:"Prof. Y. Tsai",lang:["EN","EN","EN","EN"],seat:[25,35],res:0,cnt:"Free elective",el:"rule",why:"Other department. Counts as a free elective (you have 6 of 6 cross-department credits left). Approved automatically, no email needed.",yrs:[1,1,1],desc:"Recruiting, performance and pay in international firms.",pre:"None",grade:"Cases 50% · exam 50%"},
+{id:"MGT612",t:"Organizational Behavior",dept:"Graduate Inst. of Management",sc:"NTNU",cr:3,d:0,s:14,e:17,who:"Prof. K. Liu",lang:["ZH","ZH","ZH","ZH"],seat:[30,50],res:0,cnt:"Free elective",el:"ok",yrs:[1,1,1],desc:"Motivation, teams and leadership. Taught entirely in Mandarin.",pre:"None",grade:"Participation 30% · exam 70%"},
+{id:"DES540",t:"UX Design for Business",dept:"Design",sc:"NTNU",cr:3,d:2,s:18,e:21,who:"Prof. R. Kuo",lang:["EN","EN","EN","EN"],seat:[12,25],res:0,cnt:"Free elective",el:"code",why:"Open to other departments with the teacher's authorization code. Once you use the code you can't drop the course.",yrs:[1,1,1],desc:"User research, prototyping and testing for digital services.",pre:"Portfolio not required",grade:"Studio projects 100%"},
+{id:"MKT5023",t:"Brand Management",dept:"Business Administration",sc:"NTU",cr:3,d:3,s:9,e:12,who:"Prof. S. Ho",lang:["EN","EN","EN","EN"],seat:[3,5],res:0,cnt:"Free elective",el:"ok",why:"Alliance course: 5 seats for NTNU and NTUST students. Counts toward your 9 alliance credits.",yrs:[1,1,1],desc:"",pre:"",grade:""},
+{id:"MBA6102",t:"Business Analytics with Python",dept:"MBA",sc:"NTUST",cr:3,d:1,s:18,e:21,who:"Prof. P. Chang",lang:["EN","EN","EN","EN"],seat:[6,10],res:0,cnt:"Free elective",el:"ok",why:"Alliance course: 10 seats for NTNU and NTU students.",yrs:[0,1,1],desc:"Python, pandas and simple models for business questions. Bring a laptop.",pre:"None",grade:"Notebooks 60% · project 40%"},
+{id:"MKT301",t:"Principles of Advertising",dept:"Business (bachelor's)",sc:"NTNU",cr:2,d:2,s:9,e:11,who:"Prof. T. Yeh",lang:["EN","EN","EN","EN"],seat:[40,60],res:0,cnt:"none",el:"no",why:"Bachelor's course: you can attend, but it gives 0 credits toward a master's degree.",yrs:[1,1,1],desc:"Introduction to advertising strategy and media planning.",pre:"None",grade:"Exam 100%"},
+{id:"CHN101",t:"Mandarin for Beginners",dept:"Mandarin Training Center",sc:"NTNU",cr:2,d:1,s:12,e:14,who:"MTC staff",lang:["ZH","EN","ZH","EN"],seat:[9,18],res:0,cnt:"none",el:"ok",learn:true,why:"Chinese class for degree students. You register here with your other courses: no separate Mandarin Center application. Doesn't count toward degree credits, but appears on your transcript.",yrs:[1,1,1],desc:"Speaking and listening for daily life on campus, starting from zero.",pre:"None",grade:"Oral 60% · written 40%"},
+{id:"CHN110",learn:true,t:"Business Mandarin I",dept:"Mandarin Training Center",sc:"NTNU",cr:2,d:4,s:14,e:16,who:"MTC staff",lang:["ZH","EN","ZH","ZH"],seat:[14,20],res:0,cnt:"none",el:"ok",why:"Doesn't count toward your degree credits, but appears on your transcript.",yrs:[1,1,1],desc:"Mandarin for meetings, email and presentations.",pre:"Mandarin level A2",grade:"Oral 50% · written 50%"}];
+C.push({id:"FIN710",t:"Corporate Finance",dept:"Global Business",sc:"NTNU",cr:3,d:4,s:9,e:12,who:"Prof. J. Wu",lang:["EN","EN","EN","EN"],seat:[22,40],res:0,cnt:"Free elective",el:"ok",yrs:[1,1,1],desc:"Valuation, capital budgeting and financing decisions, with cases from Taiwanese firms.",pre:"Accounting",grade:"Cases 40% · exam 60%",req:["Accounting"]});
+const REQS={GBM720:["Statistics"],MBA6102:["Statistics"],MKT5023:["Marketing"]};
+C.forEach(c=>{if(REQS[c.id])c.req=REQS[c.id];c.el0=c.el;Object.defineProperty(c,"el",{get(){return missingPre(c).length?"pre":c.el0},configurable:true})});
+function missingPre(c){return (c.req||[]).filter(r=>!(prof.passed||[]).some(p=>p.n.toLowerCase().includes(r.toLowerCase())))}
+const GAINS={G10:{n:"Personal course list by track",q:"The system knows his track, lists open required and elective courses, and shows what remains. (I05, I06, I07)"},G11:{n:"Onboarding for new students",q:"An English video or a session on how to select courses. (I06)"},G13:{n:"More freedom across departments",q:"Take relevant courses from other departments, like UX design in business. (I07)"}};
+const FIT={FIN710:["consult","data"],GBM701:["brand","consult"],GBM715:["brand","ux"],GBM720:["data","brand"],GBM730:["brand","consult"],GBM700:["data","consult"],MGT630:["hr","consult"],MGT612:["hr","consult"],DES540:["ux"],MKT5023:["brand"],MBA6102:["data","consult"],MKT301:["brand"],CHN110:[],CHN101:[]};
+const TOPIC={Branding:["GBM701","MKT5023","MKT301","GBM730"],Data:["GBM720","MBA6102","GBM700"],"Consumer psychology":["GBM715","DES540"],People:["MGT630","MGT612"],Design:["DES540"],"Asian markets":["GBM730","CHN110"],"Learning Chinese":["CHN101","CHN110"]};
+const GOALN={brand:"brand or marketing manager",data:"marketing data and analytics",ux:"UX and product",hr:"HR and people",consult:"consulting",unsure:"exploring"};
+const fit=c=>{let s=0,w=[];if(prof.goal!=="unsure"&&FIT[c.id].includes(prof.goal)){s+=3;w.push("it fits your goal ("+GOALN[prof.goal]+")")}const t=prof.int.filter(i=>TOPIC[i]?.includes(c.id));if(t.length){s+=t.length;w.push("you enjoy "+t.join(" and ").toLowerCase())}if(c.cnt==="Track elective"&&prof.track==="Marketing"){s+=1}if(c.cnt==="none"||c.el==="no")s-=4;const zhL=c.lang[0]==="ZH"&&!c.learn;if(prof.lang==="en"&&zhL)s-=5;if(prof.lang==="mixed"&&c.lang.every(x=>x==="ZH")&&!c.learn)s-=5;if(prof.time==="eve"&&c.s>=18)s-=5;if(prof.time==="fri"&&c.d===4)s-=5;if(hasPassed(c))s-=9;if(missingPre(c).length)s-=6;return {s,w}};
+const warnFit=c=>hasPassed(c)?"Already passed":missingPre(c).length?"Needs "+missingPre(c).join(", "):!c.learn&&((prof.lang==="en"&&c.lang[0]==="ZH")||(prof.lang==="mixed"&&c.lang.every(x=>x==="ZH")))?"Lectures in Mandarin":(prof.time==="eve"&&c.s>=18)?"Evening class":(prof.time==="fri"&&c.d===4)?"On a Friday":"";
+const REQ=[{k:"Core",n:"Core courses",need:12,done:6},{k:"Track elective",n:"Marketing track electives",need:12,done:3},{k:"Free elective",n:"Free electives (incl. other depts and alliance)",need:9,done:3},{k:"Thesis",n:"Thesis",need:6,done:0}];
+const ROUTE=[["Tell us about you","#profile"],["Check what you still need","#home"],["Shortlist courses you can take","#catalog"],["Add a backup for each course","#plan"],["Be online Thu 7 Jan at 10:00","#register"]];
+const $=s=>document.querySelector(s);
+const ICP={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',check:'<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l3 3 5-6"/>',help:'<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',tour:'<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>'};
+const ic=n=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[n]}</svg>`;
+document.querySelectorAll(".nextbtn,.docbtn").forEach(b=>{b.innerHTML=b.innerHTML.replace("ICARROW",ic("arrow")).replace("ICDOC",ic("doc"))});
+const ld=(k,v)=>{try{const x=localStorage.getItem("pw_"+k);return x?JSON.parse(x):v}catch(e){return v}};
+const sv=(k,v)=>{try{localStorage.setItem("pw_"+k,JSON.stringify(v))}catch(e){}};
+let plan=ld("plan",[{id:"GBM701",bk:"GBM730"},{id:"GBM715",bk:null},{id:"MGT630",bk:null}]);
+let done=ld("route2",[true,false,true,false,false]);
+let prof=ld("prof",{name:"Mira",type:"International student",prog:"Global Business (MBA)",track:"Marketing",year:"1st year, 2nd semester",prev:"",passed:[{n:"Research Methods for Business",code:"GBM700",w:"NTNU"},{n:"Marketing Management",code:"GBM710",w:"NTNU"},{n:"Introduction to Statistics",code:"",w:"Previous university"}],lang:"en",goal:"data",int:["Branding","Data"],load:"12",time:""});
+if(!prof.passed)prof.passed=[{n:"Research Methods for Business",code:"GBM700",w:"NTNU"},{n:"Marketing Management",code:"GBM710",w:"NTNU"},{n:"Introduction to Statistics",code:"",w:"Previous university"}];
+const hasPassed=c=>prof.passed.some(p=>p.code===c.id);
+let tags=ld("tags2",false), zh=false, tickets=ld("tickets",[{t:"Eligibility or approval",m:"Can I count the NTU Brand Management course?",st:2,off:"Programme office · Ms. Hsu"}]);
+const byId=id=>C.find(c=>c.id===id);
+const pp=p=>`<span class="pp${TOP.includes(p)?" top4":""}" data-p="${p}">${p}</span>`;
+const langTxt=l=>l.every(x=>x==="EN")?["Fully in English","t-ok"]:l.every(x=>x==="ZH")?["Mandarin only","t-no"]:["Part English","t-warn"];
+const elTxt=c=>({pre:["Missing prerequisite","t-no"],ok:["You can take this","t-ok"],rule:["You can take this · other dept","t-ok"],code:["Needs teacher's code","t-warn"],no:["No credit for you","t-no"]})[c.el];
+const hr=h=>{const H=Math.floor(h),m=Math.round((h-H)*60);return H+":"+String(m).padStart(2,"0")};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2200)};
+const inPlan=id=>plan.some(p=>p.id===id||p.bk===id);
+// official documents (sample content for the prototype)
+const DOCS={
+rules:{t:"Global Business (MBA): Graduation Requirements 2026–27",o:"Department of Global Business · approved by the Academic Affairs Committee",u:"Updated 2 Dec 2026",s:[["§1 Total credits","39 credits: 12 core, 12 track electives, 9 free electives, 6 thesis."],["§2 Compulsory courses","Research Methods for Business (GBM700), Marketing Management (GBM710), Strategic Marketing Management (GBM701), Managerial Economics (GBM705, autumn only)."],["§3 Track electives","12 credits from your track list. Marketing track: GBM715, GBM720, GBM730 and approved alliance courses."],["§4 Free electives","Up to 6 credits from other NTNU departments and up to 9 credits from NTU and NTUST count automatically."],["§5 Courses that don't count","Bachelor's-level courses and Mandarin Training Center classes give no degree credit."],["§6 Thesis","6 credits, registered in year 2 after the proposal defence."]]},
+xdept:{t:"Cross-department and Alliance Course Rules",o:"Office of Academic Affairs, NTNU",u:"Updated 15 Nov 2026",s:[["§1 Other departments","Up to 6 credits count as free electives. Approval is automatic unless the course page says otherwise."],["§2 NTU and NTUST","Up to 9 alliance credits count. Seats for other universities are limited and shown on each course."],["§3 Prerequisites","A course passed at another university counts. Declare it once; the department may ask for a transcript."]]},
+calendar:{t:"Spring 2027 Course Registration Calendar",o:"Office of Academic Affairs, NTNU",u:"Updated 1 Dec 2026",s:[["§1 Round 1","Current students Wed 6 Jan, 10:00. First-year students Thu 7 Jan, 10:00, with English-taught seats held for them."],["§2 Round 2","Everyone, Wed 13 Jan, 10:00. Results 12:00."],["§3 Waitlists","Students are notified when a seat opens. Waitlists stay active until the end of add/drop."],["§4 Add/drop","15 to 26 Feb. Allowed load: 9 to 18 credits."]]},
+code:{t:"Authorization Code Rules",o:"Office of Academic Affairs, NTNU",u:"Updated 15 Nov 2026",s:[["§1 Using a code","An authorization code enrols you directly in the course."],["§2 No drop","A course joined with an authorization code cannot be dropped later in the semester."]]},
+mtc:{t:"Mandarin Training Center: Chinese Classes for Degree Students",o:"Mandarin Training Center, NTNU",u:"Updated 20 Nov 2026",s:[["§1 Registration","Degree students register for MTC classes in the normal course registration, no separate application."],["§2 Credits","MTC classes appear on the transcript but give no degree credit."],["§3 Levels","Mandarin for Beginners needs no level. Business Mandarin needs A2."]]}};
+function openDoc(id,sec){const d=DOCS[id];if(!d)return;$("#docc").innerHTML=`<p class="muted">Official document · sample for this prototype</p><h2>${d.t}</h2><p class="stamp"><span class="tag t-ok">Official</span>${d.o} · ${d.u}</p>${d.s.map(([h,t])=>`<div class="${sec&&h.startsWith(sec)?"hit":""}"><h4>${h}</h4><p>${t}</p></div>`).join("")}<p class="muted" style="margin-top:18px">In the real site this opens the department's PDF at the right page.</p>`;$("#docm").classList.add("on");$("#docshade").classList.add("on");const h=$("#docm .hit");if(h)h.scrollIntoView({block:"center"})}
+const closeDoc=()=>{$("#docm").classList.remove("on");$("#docshade").classList.remove("on")};
+// home
+function home(){
+  const T=new Date("2027-01-07T10:00:00+08:00")-new Date();
+  const v=T>0?[Math.floor(T/864e5),Math.floor(T/36e5)%24,Math.floor(T/6e4)%60]:[0,0,0];
+  $("#count").innerHTML=`<b>${v[0]} days</b> until registration opens for you, Thu 7 Jan at 10:00.`;
+  const left=[0,2,3,4].filter(i=>!done[i]).length;
+  const nm=prof.name||"there";const dn=REQ.reduce((a,r)=>a+r.done,0),nd=REQ.reduce((a,r)=>a+r.need,0);$("#credsum").textContent=`${dn} of ${nd} done`;const ms=document.querySelector(".menu summary");if(ms)ms.textContent=(prof.name||"Menu")+" ▾";$("#hello").textContent=left?`Hi ${nm}`:`Hi ${nm}, you're all set`;
+  $("#sub").textContent=`${prof.prog}, ${prof.track} track · ${prof.year} · ${prof.type}`;
+  const top=C.map(c=>({c,f:fit(c)})).filter(x=>x.f.s>0&&!inPlan(x.c.id)).sort((a,b)=>b.f.s-a.f.s).slice(0,3);
+  $("#recoWhy").textContent=`Based on your goal (${GOALN[prof.goal]}), your topics and your languages.`;
+  $("#recoList").innerHTML=top.length?top.map(x=>`<li><button data-open="${x.c.id}">${x.c.id} ${x.c.t}</button><br><span class="muted">${x.f.w.join(" · ")||"good fit for your track"}</span></li>`).join(""):`<li class="muted">Everything that fits is already in your plan.</li>`;
+  const ST=[[0,"profile","Check your profile","Programme, languages and goal."],[2,"catalog","Find your courses","We suggest the ones that fit you."],[3,"plan","Build your plan","Add a backup for each course."],[4,"register","Register on Thu 7 Jan","Be online at 10:00."]];const nx=ST.find(x=>!done[x[0]]);
+  $("#route").innerHTML=nx?`<p class="muted">Your next step · ${ST.indexOf(nx)+1} of 4</p><p class="big">${nx[2]}</p><p class="muted">${nx[3]}</p><a class="btn" href="#${nx[1]}" style="justify-self:start">Continue</a>`:`<p class="big">You're registered</p><p class="muted">Follow your waitlists in Registration.</p><a class="btn" href="#register" style="justify-self:start">See results</a>`;
+  const pl={};plan.forEach(p=>{const c=byId(p.id);pl[c.cnt]=(pl[c.cnt]||0)+c.cr});
+  const COMP=[["GBM700","Research Methods for Business",""],["GBM710","Marketing Management",""],["GBM701","Strategic Marketing Management",""],["GBM705","Managerial Economics","Only in autumn: take it next semester"],["THESIS","Master's thesis","Year 2"]];
+  $("#comp").innerHTML=`<h3>Compulsory courses</h3><ul class="comp">${COMP.map(([id,t,n])=>{const ok=prof.passed.some(p=>p.code===id),pl=inPlan(id);return `<li><span class="dot ${ok?"d-ok":pl?"d-plan":"d-no"}">${ok?"✓":pl?"•":""}</span><span><b>${t}</b>${id!=="THESIS"?` <span class="muted">${id}</span>`:""}</span><span class="st2">${ok?"Passed":pl?"In your plan":n||"Still needed"}</span></li>`}).join("")}</ul><h3>Other rules</h3><p class="muted">Max 6 credits from other departments, max 9 from NTU and NTUST. Bachelor's courses give 0 credits.</p>`;
+  $("#reqs").innerHTML=REQ.map(r=>{const p=Math.min(pl[r.k]||0,r.need-r.done);return `<div class="meter"><div class="lab"><span>${r.n}</span><span><b>${r.done+p}</b> / ${r.need} credits</span></div><div class="bar"><i class="b-done" style="width:${r.done/r.need*100}%"></i><i class="b-plan" style="width:${p/r.need*100}%"></i></div></div>`}).join("");
+}
+// catalog
+let sortK="",sortD=1;
+function cat(){
+  const q=$("#q").value.toLowerCase(),L=$("#fLang").value,K=$("#fCount").value,S=$("#fSchool").value,D=$("#fDay").value,E=$("#fElig").checked,LC=$("#fLearn").checked;
+  const r=C.filter(c=>(!q||(c.id+c.t+c.who+c.dept+c.desc).toLowerCase().includes(q))&&(!L||(L==="EMI"?c.lang.every(x=>x==="EN"):L==="zh"?c.lang[0]==="ZH"&&c.lang.every(x=>x==="ZH"):!c.lang.every(x=>x===c.lang[0])))&&(!K||c.cnt===K)&&(!S||c.sc===S)&&(D===""||c.d==+D)&&(!E||c.el==="ok"||c.el==="rule")&&(!LC||c.learn));
+  if($("#fReco").checked&&!sortK)r.sort((a,b)=>fit(b).s-fit(a).s);
+  $("#nres").textContent=`${r.length} course${r.length===1?"":"s"}`+($("#fReco").checked&&!sortK?", best match first":"");
+  const LP={en:"Courses in English",mixed:"English or Mandarin with English slides",zh:"English and Mandarin"},act=[L&&$("#fLang").selectedOptions[0].text,E&&"Only courses I can take",LC&&"Chinese classes only",K&&$("#fCount").selectedOptions[0].text,S&&S,D!==""&&$("#fDay").selectedOptions[0].text].filter(Boolean);
+  $("#filtfor").innerHTML=`<b>Filtered for:</b><span class="fchip">${prof.prog}</span><span class="fchip">${prof.track} track</span><span class="fchip">${LP[prof.lang]||""}</span>${act.map(a=>`<span class="fchip">${a}</span>`).join("")}<a href="#profile">Change</a>`;
+  const SK={name:c=>c.t,time:c=>c.d*100+c.s,cr:c=>-c.cr,lang:c=>c.lang.filter(x=>x==="EN").length*-1,cnt:c=>["Core","Track elective","Free elective","none"].indexOf(c.cnt),el:c=>["ok","rule","code","pre","no"].indexOf(c.el),seat:c=>c.seat[0]-c.seat[1],fit:c=>-fit(c).s};
+  if(sortK)r.sort((a,b)=>{const x=SK[sortK](a),y=SK[sortK](b);return (x>y?1:x<y?-1:0)*sortD});
+  const H=[["name","Course","name · code · university"],["time","When","day and time"],["cr","Credits",""],["lang","Teaching language","of the lectures"],["cnt","Counts toward","your degree"],["el","Can I take it?","prerequisites, rules"],["seat","Seats left","right now"],["fit","Match","with your profile"]];
+  const LN={EN:"English",ZH:"Mandarin"};
+  $("#list").innerHTML=r.length?`<div class="scroll"><table class="stack ctable"><caption>One row per course. Click a column title to sort, or a course name for details.</caption><thead><tr>${H.map(([k,l,sm])=>`<th><button class="sortb" data-sort="${k}" aria-label="Sort by ${l}">${l}${sortK===k?(sortD>0?" ▲":" ▼"):""}${sm?`<small>${sm}</small>`:""}</button></th>`).join("")}<th></th></tr></thead><tbody>${r.map(c=>{const [lt,lc]=langTxt(c.lang),[et,ec]=elTxt(c),left=c.seat[1]-c.seat[0],f=fit(c),w=warnFit(c);return `<tr class="${w?"dim":""}">
+<td data-l="Course"><button class="cname" data-open="${c.id}">${c.t}</button>${c.learn?`<span class="learn">Chinese class</span>`:""}<span class="muted sm2">${c.id} · ${c.sc}${c.sc!=="NTNU"?" (alliance)":""}</span></td>
+<td data-l="When" class="nw">${DAYS[c.d]} ${hr(c.s)}–${hr(c.e)}</td>
+<td data-l="Credits" class="num">${c.cr}</td>
+<td data-l="Language"><span class="tag ${lc}">${lt}</span>${lt==="Part English"?`<span class="muted sm2">Lectures: ${LN[c.lang[0]]}</span>`:""}</td>
+<td data-l="Counts toward">${c.cnt==="none"?`<span class="tag t-no">No credit</span>`:c.cnt}</td>
+<td data-l="Can I take it?"><span class="tag ${ec}">${c.el==="ok"||c.el==="rule"?"Yes":c.el==="code"?"Teacher's code":c.el==="pre"?"Not yet":"No credit"}</span>${c.el==="pre"?`<span class="sm2" style="color:var(--coral)">Needs ${missingPre(c).join(", ")}</span>`:""}</td>
+<td data-l="Seats left" class="num ${left<=2?"low":""}">${left} / ${c.seat[1]}</td>
+<td data-l="Match">${w?`<span class="muted">${w}</span>`:f.s>=3?`<span class="fitb">Best fit</span>`:f.s>0?"Good":"–"}</td>
+<td><button class="btn sm${inPlan(c.id)?" ghost":""}" data-add="${c.id}">${inPlan(c.id)?"Added":"Add"}</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">No course matches. Try "Any day" or another language.</div>`;
+}
+function openC(id){
+  const c=byId(id),[lt,lc]=langTxt(c.lang),[et,ec]=elTxt(c),L=["Lectures","Slides","Exams","Assignments"],yr=["2024","2025","2026"],left=c.seat[1]-c.seat[0],f=fit(c);
+  const likely=c.yrs.every(Boolean)?"Very likely to run again in 2027.":"Not offered every year: take it now if it matters to you.";
+  const mp=missingPre(c);const warn=mp.length?`<div class="alert a-no"><b>You can't take this yet.</b> It requires <b>${mp.join(", ")}</b>, which isn't in your passed courses. ${pp("P12")}<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${mp.map(r=>`<button class="btn sm" data-addpassed="${r}">I passed ${r} elsewhere</button>`).join("")}</div></div>`:c.el==="code"?`<div class="alert a-warn">You need the teacher's code, and once you use it you <b>can't drop</b> this course. ${pp("P14")}</div>`:c.el==="no"?`<div class="alert a-no"><b>No credit for you.</b> ${c.why}</div>`:!c.desc?`<div class="alert a-warn">Syllabus not published yet. Last year's version is below.</div>`:"";
+  const fact=(k,v)=>`<div class="fact"><span>${k}</span><b>${v}</b></div>`;
+  const sec=(t,body,tags)=>`<details class="dsec"><summary>${t} ${tags||""}</summary><div class="dbody">${body}</div></details>`;
+  $("#drawer").innerHTML=`<button class="x" id="dx" aria-label="Close">×</button><p class="muted">${c.id} · ${c.sc} · ${c.who}</p><h2 style="margin:4px 0 16px;font-size:26px">${c.t}</h2>
+  <div class="facts">${fact("When",`${DAYS[c.d]} ${hr(c.s)}–${hr(c.e)}`)}${fact("Credits",c.cr)}${fact("Language",lt)}${fact("Counts as",c.cnt==="none"?"No credit":c.cnt)}${fact("Can I take it?",c.el==="ok"||c.el==="rule"?"Yes":c.el==="code"?"With a code":c.el==="pre"?"Not yet":"No credit")}${fact("Seats left",`${left} of ${c.seat[1]}`)}</div>
+  ${warn}
+  ${f.s>0&&f.w.length?`<p class="muted" style="margin:12px 0 0">Suggested because ${f.w.join(" and ")}.</p>`:""}
+  <div class="dact"><button class="btn" data-add="${c.id}">${inPlan(c.id)?"In your plan":"Add to plan"}</button><button class="btn ghost" data-bkfor="${c.id}">Add as a backup</button></div>
+  <p class="muted" style="margin:18px 0 4px;font-size:14px">More details</p>
+  ${sec("About the course",c.desc?`<p>${c.desc}</p><p class="muted" style="margin-top:6px">Prerequisites: ${c.req?c.req.join(", "):c.pre}<br>Grading: ${c.grade}</p>`:`<p>The teacher hasn't published this year's syllabus yet. We reminded them on 2 Dec.</p>`,pp("P01"))}
+  ${sec("Language, part by part",`<div class="lang">${c.lang.map((x,i)=>`<div><b>${x==="EN"?"English":"Mandarin"}</b>${L[i]}</div>`).join("")}</div>`,pp("P02"))}
+  ${sec("Rules: who can take it, what it counts for",`<p>${c.why||"Open to your programme, no approval needed."}</p><p style="margin-top:6px">${c.cnt==="none"?"Gives no credit toward your degree.":`Counts as <b>${c.cnt.toLowerCase()}</b> in ${prof.prog}, ${prof.track} track.`}</p><div class="src"><span class="tag t-ok">Official</span> <button class="srcchip" style="margin:0" data-doc="${c.learn?"mtc":c.sc!=="NTNU"||c.el==="rule"?"xdept":c.el==="code"?"code":"rules"}">${ic("doc")} Open the official rule</button></div>`,pp("P12")+" "+pp("P04"))}
+  ${sec("Will it run next year?",`<div class="years">${c.yrs.map((y,i)=>`<span class="y${y}">${yr[i]}</span>`).join("")}</div><p class="muted" style="margin-top:6px">${likely}</p>`,pp("P10"))}
+  ${c.res?sec("Seats for first-years",`<p>${c.res} English-taught seats are held for first-year students until round 2.</p>`,pp("P13")):""}`;
+  $("#drawer").classList.add("on");$("#shade").classList.add("on");$("#dx").focus();
+}
+const closeD=()=>{$("#drawer").classList.remove("on");$("#shade").classList.remove("on")};
+function add(id,asBk){
+  {const mp=missingPre(byId(id));if(mp.length){toast("You need "+mp.join(", ")+" first. Passed it elsewhere? Add it in About you.");return}}
+  if(inPlan(id)){toast("Already in your plan");return}
+  if(asBk){const f=plan.find(p=>!p.bk);if(!f){toast("Every course already has a backup");return}f.bk=id;toast(`Added as backup for ${f.id}`)}
+  else{plan.push({id,bk:null});toast(`${id} added and saved`)}
+  if(!done[2]){done[2]=true;sv("route2",done)}
+  save();cat();closeD();
+}
+function save(){sv("plan",plan);const s=$("#saved");s.textContent="Saving…";setTimeout(()=>{s.textContent="Saved just now"},400);render()}
+// plan
+function planV(){
+  const H0=8,H1=22,ph=560/(H1-H0);
+  let h=`<div class="hd"></div>`+DAYS.map(d=>`<div class="hd">${d}</div>`).join("");
+  h+=`<div class="hrs">${[9,11,13,15,17,19,21].map(x=>`<span style="top:${(x-H0)*ph}px">${x}:00</span>`).join("")}</div>`;
+  const items=plan.flatMap(p=>[{c:byId(p.id),bk:false},...(p.bk?[{c:byId(p.bk),bk:true}]:[])]);
+  const clash=new Set();
+  items.filter(i=>!i.bk).forEach((a,i,arr)=>arr.forEach((b,j)=>{if(i<j&&a.c.d===b.c.d&&a.c.s<b.c.e&&b.c.s<a.c.e){clash.add(a.c.id);clash.add(b.c.id)}}));
+  for(let d=0;d<5;d++){
+    const day=items.filter(i=>i.c.d===d);
+    h+=`<div class="col">${day.map((i,k)=>{const ov=day.filter(o=>o!==i&&o.c.s<i.c.e&&i.c.s<o.c.e).length,w=ov?50:100,l=ov&&k%2?50:0;return `<div class="blk${i.bk?" bk":clash.has(i.c.id)?" clash":""}" style="top:${(i.c.s-H0)*ph}px;height:${(i.c.e-i.c.s)*ph-2}px;${ov?`width:calc(${w}% - 4px);left:calc(${l}% + 2px);right:auto`:""}"><b>${i.c.id}</b>${i.bk?"Backup":i.c.t}</div>`}).join("")}</div>`;
+  }
+  $("#tt").innerHTML=h;
+  const cr=plan.reduce((a,p)=>a+byId(p.id).cr,0);
+  $("#cr").textContent=`· ${cr} credits`;
+  $("#sl").innerHTML=plan.length?plan.map((p,i)=>{const c=byId(p.id);return `<li><div><b>${c.id}</b> ${c.t}<br><span class="muted">${DAYS[c.d]} ${hr(c.s)}–${hr(c.e)} · Backup: ${p.bk?`<b>${p.bk}</b> <button class="ib" data-rmbk="${i}" aria-label="Remove backup">×</button>`:`<a href="#catalog">add one</a>`}</span></div><div class="ctl"><button class="ib" data-up="${i}" aria-label="Move up">↑</button><button class="ib" data-rm="${i}" aria-label="Remove">Remove</button></div></li>`}).join(""):`<li class="muted">Your plan is empty. Add courses from the catalog.</li>`;
+  const noBk=plan.filter(p=>!p.bk).length;
+  $("#checks").innerHTML=(clash.size||noBk)?`<h2>To fix ${pp("P05")}</h2>${clash.size?`<div class="alert a-no">${[...clash].join(" and ")} are at the same time. Keep one.</div>`:""}${noBk?`<div class="alert a-warn">${noBk} course${noBk>1?"s":""} without a backup.</div>`:""}`:`<div class="alert a-ok" style="margin:0"><b>Your plan looks good.</b> No clashes, every course has a backup.</div>`;
+  if(!clash.size&&!noBk&&!done[3]){done[3]=true;sv("route2",done)}
+}
+// register
+function runReg(){
+  const q=$("#queue"),b=$("#qb");q.classList.add("on");$("#go").disabled=true;let pos=214,p=0;
+  $("#qt").textContent=`You're number ${pos} in line, about 1 minute`;
+  const iv=setInterval(()=>{p+=10;pos=Math.max(0,Math.round(214*(1-p/100)));b.style.width=p+"%";$("#qt").textContent=pos?`You're number ${pos} in line, about ${Math.ceil(pos/200*60)} seconds`:"Processing your plan…";if(p>=100){clearInterval(iv);results();$("#qt").textContent="Done. Your results are below.";$("#go").disabled=false;$("#go").textContent="Run again"}},350);
+}
+function results(){
+  const rows=plan.map((p,i)=>{const c=byId(p.id),full=c.seat[1]-c.seat[0]<=1;
+    if(c.el==="code")return [c,"Waiting for code","t-warn","The teacher must send you an authorization code.","Ask the teacher in Help. Remember: no drop after the code."];
+    if(full&&p.bk){const b=byId(p.bk);return [c,"Full · backup used","t-info",`${c.id} was full, so you were enrolled in your backup ${b.id} ${b.t}.`,"Nothing to do. You can join the waitlist for "+c.id+" too."]}
+    if(full)return [c,"Waitlist · #3","t-warn","You're 3rd on the waitlist. Last year, the first 5 on this list got in by add/drop.","Keep it. We'll notify you the minute a seat opens."];
+    if(i===plan.length-1&&plan.length>3)return [c,"Round 2","t-info","Not decided in round 1 because of seat priority.","Result on Wed 13 Jan, 12:00. Nothing to do."];
+    return [c,"Enrolled","t-ok","You're in. It's on your timetable.","Nothing to do."]});
+  $("#res").innerHTML=rows.map(([c,s,k,m,n])=>`<tr><td data-l="Course"><b>${c.id}</b> ${c.t}</td><td data-l="Status"><span class="tag ${k}">${s}</span></td><td data-l="Meaning">${m}${n==="Nothing to do."?"":` <span class="muted">${n}</span>`}</td></tr>`).join("")||`<tr><td colspan="4">Your plan is empty.</td></tr>`;
+  const e=rows.filter(r=>r[1]==="Enrolled"||r[1].startsWith("Full")).length;
+  $("#homeStatus").textContent=`${e} of ${rows.length} courses confirmed. ${rows.filter(r=>r[1].startsWith("Waitlist")).length} on a waitlist. See Registration for details.`;
+  done[4]=true;sv("route2",done);home();
+}
+// help
+function tix(){
+  const S=["Sent","Read","Answered"];
+  $("#tickets").innerHTML=tickets.map(t=>`<div class="ticket"><b>${t.t}</b><p class="muted">${t.m}</p><p class="muted">Handled by ${t.off}${t.st<2?" · reply by tomorrow 17:00":""}</p><div class="tl">${S.map((s,i)=>`<span class="${i<=t.st?"on":""}">${s}</span>`).join("")}</div>${t.st===2?`<p style="margin-top:8px">Yes, up to 9 alliance credits count as free electives. — Ms. Hsu</p>`:""}</div>`).join("");
+}
+// pains
+function pains(){
+  $("#ptab").innerHTML=Object.entries(PAINS).sort((a,b)=>a[1].r-b[1].r).map(([k,p])=>`<tr><td data-l="Rank" class="rank">${p.r}</td><td data-l="Pain point">${pp(k)} ${p.n}</td><td data-l="RICE" class="rank">${p.s}</td><td data-l="Feature">${p.f}</td><td data-l="Where"><a href="${p.w}">Open</a></td></tr>`).join("");
+}
+const PF=[["pName","name"],["pType","type"],["pProg","prog"],["pTrack","track"],["pYear","year"],["pLang","lang"],["pGoal","goal"],["pLoad","load"],["pTime","time"]];
+function profV(){
+  PF.forEach(([i,k])=>{$("#"+i).value=prof[k]});
+  $("#pInt").innerHTML=Object.keys(TOPIC).map(t=>`<label><input type="checkbox" value="${t}"${prof.int.includes(t)?" checked":""}>${t}</label>`).join("");
+  effects();
+}
+function effects(){const rs=$("#recsum");if(rs)rs.innerHTML=`<b>${prof.prog}</b>, ${prof.track} track<br><span class="muted">${prof.year} · ${prof.type}</span>`;const pl=$("#passedList");if(pl)pl.innerHTML=prof.passed.length?prof.passed.map((x,i)=>`<li><span><b>${x.n.replace(/</g,"&lt;")}</b>${x.code?` <span class="muted">${x.code}</span>`:""}</span><span class="tag ${x.w==="NTNU"?"t-info":"t-ok"}">${x.w}</span><button type="button" class="ib" data-rmpassed="${i}" aria-label="Remove">×</button></li>`).join(""):`<li class="muted">None yet.</li>`;
+  const hid=C.filter(c=>warnFit(c)==="Lectures in Mandarin").length;
+  const r=REQ.reduce((a,x)=>a+x.need-x.done,0);
+  $("#pEff").innerHTML=[`Your requirements: ${prof.prog}, ${prof.track} track, ${r} credits left.`,`Your round: ${prof.year.startsWith("1st")?"first-year round 1, with seats held for you":"current-student round 1"}.`,prof.lang==="zh"?"All courses shown in normal order.":`${hid} course${hid===1?"":"s"} taught in Mandarin moved to the end and marked.`,prof.goal==="unsure"?"Suggestions based on your topics and track.":`Electives that lead to ${GOALN[prof.goal]} come first, with the reason shown.`,`A plan check warns you above ${prof.load} credits${prof.time?" and flags classes at times you can't attend":""}.`].map(x=>`<li style="margin-bottom:6px">${x}</li>`).join("");
+}
+function readProf(){PF.forEach(([i,k])=>{prof[k]=$("#"+i).value.trim()});prof.int=[...document.querySelectorAll("#pInt input:checked")].map(x=>x.value);sv("prof",prof);effects();$("#psaved").textContent="Saved just now"}
+$("#prof").addEventListener("input",e=>{if(e.target.id==="pNew"||e.target.id==="pWhere")return;readProf()});
+$("#pAdd").onclick=()=>{const n=$("#pNew").value.trim();if(!n)return;prof.passed.push({n,code:"",w:$("#pWhere").value});$("#pNew").value="";sv("prof",prof);render();toast(n+" added")};
+$("#pNew").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#pAdd").click()}});
+$("#prof").addEventListener("submit",e=>{e.preventDefault();readProf();if(!done[0]){done[0]=true;sv("route2",done)}location.hash="#catalog";toast("Profile saved. Courses sorted for you")});
+function render(){home();cat();planV();tix();pains();profV()}
+// sign in + familiarity
+$("#login").addEventListener("submit",e=>{e.preventDefault();signed=true;location.hash="#welcome"});
+$("#sso").onclick=()=>{signed=true;location.hash="#welcome"};
+const restart=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("pw_")).forEach(k=>localStorage.removeItem(k))}catch(x){}signed=false;try{history.replaceState(null,"","#login")}catch(x){location.hash="#login"}try{location.reload()}catch(x){route()}};
+$("#restart").onclick=restart;
+$("#signout").onclick=e=>{e.preventDefault();try{Object.keys(localStorage).filter(k=>k.startsWith("pw_")).forEach(k=>localStorage.removeItem(k))}catch(x){}location.hash="#login";location.reload()};
+$("#fam").addEventListener("click",e=>{const b=e.target.closest("[data-fam]");if(!b)return;document.querySelectorAll("#fam .choice").forEach(c=>c.setAttribute("aria-pressed",c===b));sv("fam",b.dataset.fam);sv("tourp",{});setTimeout(()=>{if(b.dataset.fam==="pro"){location.hash="#profile";toast("No tour. Check your profile and go.")}else{ii=0;location.hash="#intro"}},300)});
+// intro: how registration works in Taiwan
+const HOME={fr:["In France","Your school usually sets your timetable. You rarely choose your courses."],us:["In the US","You also pick courses each semester, so this will feel familiar. The rounds work differently."],in:["In India","Most of your courses were fixed by your programme. Here you choose many of them yourself."],de:["In Germany","You choose your courses too, but here seats are limited and given out in rounds."],tw:["In Taiwan","You know the basics. This is a quick reminder of what's new in Pathway."],other:["Back home","Your timetable may have been set for you. Here you build it yourself."]};
+const ILL=(k)=>{const a={build:'<rect x="40" y="25" width="70" height="40" rx="8" fill="var(--blue)"/><rect x="120" y="25" width="70" height="40" rx="8" fill="var(--card)" stroke="var(--blue)" stroke-width="3" stroke-dasharray="6 5"/><rect x="200" y="75" width="70" height="40" rx="8" fill="var(--blue)" opacity=".75"/><rect x="280" y="25" width="70" height="40" rx="8" fill="var(--blue)" opacity=".55"/><path d="M155 85 v30 M140 100 h30" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>',
+credits:'<rect x="40" y="62" width="320" height="22" rx="11" fill="var(--card)"/><rect x="40" y="62" width="100" height="22" rx="11" fill="var(--blue)"/><rect x="140" y="62" width="70" height="22" fill="var(--blue)" opacity=".6"/><rect x="210" y="62" width="60" height="22" fill="var(--blue)" opacity=".35"/><circle cx="360" cy="73" r="20" fill="var(--card)" stroke="var(--blue)" stroke-width="4"/><path d="M350 73l7 7 13-14" stroke="var(--blue)" stroke-width="4" fill="none"/>',
+rounds:'<path d="M40 100 H360" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/><path d="M40 100 H200" stroke="var(--blue)" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="100" r="14" fill="var(--blue)"/><circle cx="160" cy="100" r="14" fill="var(--blue)"/><circle cx="260" cy="100" r="14" fill="var(--card)" stroke="var(--blue)" stroke-width="4"/><circle cx="340" cy="100" r="14" fill="var(--card)" stroke="var(--line)" stroke-width="4"/><rect x="128" y="30" width="64" height="34" rx="8" fill="var(--card)"/><text x="160" y="52" text-anchor="middle" font-size="15" font-weight="700" fill="var(--blue)">You</text>',
+lang:'<rect x="70" y="30" width="110" height="80" rx="12" fill="var(--card)"/><text x="125" y="80" text-anchor="middle" font-size="30" font-weight="800" fill="var(--blue)">EN</text><rect x="220" y="30" width="110" height="80" rx="12" fill="var(--card)"/><text x="275" y="80" text-anchor="middle" font-size="30" font-weight="800" fill="var(--mute)">中文</text>',
+help:'<rect x="90" y="30" width="150" height="50" rx="16" fill="var(--card)"/><rect x="170" y="70" width="150" height="50" rx="16" fill="var(--blue)"/><circle cx="130" cy="55" r="5" fill="var(--blue)"/><circle cx="150" cy="55" r="5" fill="var(--blue)"/><circle cx="170" cy="55" r="5" fill="var(--blue)"/>'};return `<svg class="ill" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${a[k]}</svg>`};
+const INTRO=()=>{const h=HOME[ld("home","fr")]||HOME.other;return [
+["build","Here, you build your own timetable",`<div class="cmp"><div><b>${h[0]}</b>${h[1]}</div><div class="here"><b>In Taiwan</b>Each semester you pick your courses and make your own weekly timetable.</div></div><p>Some courses are required by your programme. The rest you choose.</p>`],
+["credits","Credits tell you what's left to graduate","<p>A course is worth 2 or 3 credits, usually one 3-hour class a week. Your master's needs <b>39 credits</b>: core courses, track electives, free electives and a thesis.</p><p>Pathway counts them for you and shows what each course counts toward. No PDF to read.</p>"],
+["rounds","Seats are limited, so registration has rounds","<p>It's not first come, first served. You submit your choices in your round, and seats are given by priority. First-years have their own round and seats held for them.</p><p>That's why you add a <b>backup</b> for each course: if one is full, the backup is tried.</p>"],
+["lang","Check the teaching language","<p>Some courses are taught in Mandarin, some in English, and some mix both. Each course in Pathway says which language is used for lectures, slides and exams.</p>"],
+["help","You're not alone","<p>Ask the assistant in the corner any time, send a question to the right office from Help, or talk to a second-year student.</p><p>Next: check your profile, then a 1-minute tour of the site.</p>"]]};
+let ii=0;
+function introShow(){const I=INTRO(),[ill,h,t]=I[ii];$("#introC").innerHTML=ILL(ill)+`<div class="introtx"><h2>${h}</h2>${t}</div>`;$("#introN").textContent=`How registration works · ${ii+1} of ${I.length}`;$("#introD").innerHTML=I.map((_,j)=>`<i class="${j===ii?"on":""}"></i>`).join("");$("#introP").style.visibility=ii?"visible":"hidden";$("#introX").textContent=ii<I.length-1?"Next":"Check my profile"}
+$("#introX").onclick=()=>{if(ii<INTRO().length-1){ii++;introShow()}else{location.hash="#profile"}};
+$("#introP").onclick=()=>{if(ii>0){ii--;introShow()}};
+$("#introSkip").onclick=()=>{location.hash="#profile"};
+$("#home").addEventListener("change",e=>sv("home",e.target.value));
+// guided tour
+const TOURS={
+home:[["#route","Your next step","Pathway always shows the one thing to do next. Click Continue to go there."],["#credfold","What you need to graduate","Your credits, your compulsory courses and the official requirements, in one place."]],
+profile:[["#recsum","Your programme","This decides which courses count for you. If it's wrong, click Edit."],["#passedList","Courses you've passed","Add any course you passed, even at another university. It unlocks prerequisites."],["#prof .nextbtn","Next step","When you're done, this button takes you to the next step."]],
+catalog:[["#nav","Your steps","The menu shows where you are. Steps get a tick when they're done."],["#filtfor","Filtered for you","These are the filters in use: your programme, your track, your language. Click Change to edit them."],["#list table","Compare courses","One row per course. Click a column title to sort, or a course name for details."],["#v-catalog .head .nextbtn","Next step","When you have 3 to 5 courses, build your plan."]],
+plan:[["#tt","Your weekly timetable","Each course you add appears here. Red means two courses clash. Dashed means a backup."],["#sl","Shortlist and backups","Add a backup for each course. If a course is full on registration day, its backup is tried."],["#v-plan .head .nextbtn","Next step","No clash and every course has a backup? Go to registration."]],
+register:[["#v-register .rounds","Your round","Your round is highlighted. Be online at that time."],["#go","Try it","Simulate registration day to see a result for each course."]]};
+let curT=[],curK="";
+let ti=0;var signed=false;
+function startTour(k){k=k||curView();if(!TOURS[k]){toast("No tour for this page");return}curK=k;curT=TOURS[k];ti=0;$("#tour").classList.add("on");showTour()}
+function endTour(all){document.querySelectorAll(".hl").forEach(x=>x.classList.remove("hl"));$("#tour").classList.remove("on");$("#tourcard").style.display="none";const tp=ld("tourp",{});if(all===true)Object.keys(TOURS).forEach(k=>tp[k]=true);else tp[curK]=true;sv("tourp",tp)}
+const curView=()=>(location.hash||"#home").slice(1);
+function showTour(){
+  const [sel,h,t]=curT[ti],last=ti===curT.length-1;
+  document.querySelectorAll(".hl").forEach(x=>x.classList.remove("hl"));
+  const el=document.querySelector(sel);if(el){const rr=el.getBoundingClientRect();if(rr.height>innerHeight*.5)window.scrollTo(0,scrollY+rr.top-150);else el.scrollIntoView({block:"center"});el.classList.add("hl")}
+  const c=$("#tourcard");c.style.display="block";
+  c.innerHTML=`<div class="tstep">${curT.map((_,j)=>`<i class="${j<=ti?"on":""}"></i>`).join("")}</div><p class="muted">This page · ${ti+1} of ${curT.length}</p><h3>${h}</h3><p>${t}</p><div class="row"><button class="btn ghost sm" id="tskip">Skip all tours</button><button class="btn sm" id="tnext">${last?"Got it, let me try":"Next"}</button></div>`;
+  setTimeout(()=>{const r=el?el.getBoundingClientRect():{bottom:100,left:20,top:100,right:20},ch=c.offsetHeight,cw=c.offsetWidth;let t,l=Math.max(16,Math.min(r.left,innerWidth-cw-16));if(r.bottom+ch+20<innerHeight)t=r.bottom+14;else if(r.top-ch-14>70)t=r.top-ch-14;else if(r.right+cw+28<innerWidth){t=Math.max(80,r.top);l=r.right+14}else if(r.left-cw-28>0){t=Math.max(80,r.top);l=r.left-cw-14}else t=innerHeight-ch-16;c.style.top=t+"px";c.style.left=l+"px"},120);
+  $("#tskip").onclick=()=>endTour(true);$("#tnext").onclick=()=>{if(!last){ti++;showTour()}else{endTour()}};
+}
+// AI chat
+const chatLog=[];let sampleFn=null,busy=false;
+const SUG=["Does MGT630 count toward my degree?","What do I need to graduate?","Can I take Chinese classes?","Can I drop a course after using a code?"];
+function addMsg(who,text){const d=document.createElement("div");d.className="m "+who;d.textContent=text;$("#msgs").appendChild(d);$("#msgs").scrollTop=1e6;return d}
+function context(){return `You are the Pathway assistant inside a course registration website prototype for a Taiwanese university alliance (NTNU, NTU, NTUST). Answer the student's question in 2 to 4 short, friendly, plain sentences, in the language they write in. Use only the facts below. If the facts don't cover it, say so and point them to Help > Ask a question, which reaches the right office (reply within 1 working day). Never invent rules.
+SOURCES (official documents, cite exactly one): rules = Global Business Graduation Requirements 2026-27 (§1 total credits, §2 compulsory courses, §3 track electives, §4 free electives incl. other departments and alliance, §5 courses that don't count, §6 thesis); xdept = Cross-department and Alliance Course Rules (§1 other departments, §2 NTU/NTUST, §3 prerequisites passed elsewhere); calendar = Spring 2027 Registration Calendar (§1 round 1, §2 round 2, §3 waitlists, §4 add/drop and load); code = Authorization Code Rules (§1, §2 no drop); mtc = Mandarin Training Center classes for degree students (§1 registration, §2 credits, §3 levels).
+ALWAYS end your answer with one last line exactly in this form: SOURCE: <id> <§n>  (for example "SOURCE: xdept §1"). If no source covers the question, end with "SOURCE: none".
+STUDENT: ${JSON.stringify(prof)} (passed = courses already passed, used for prerequisites)
+PLAN: ${JSON.stringify(plan)}
+REQUIREMENTS (credits needed/done): ${JSON.stringify(REQ.map(r=>({req:r.n,need:r.need,done:r.done})))}
+RULES: Up to 6 credits from other departments count as free electives, approved automatically. Up to 9 alliance (NTU, NTUST) credits count as free electives. Bachelor's courses give 0 master's credits. Using an authorization code enrols you directly and you cannot drop that course. Rounds: current students Wed 6 Jan 10:00; first-years Thu 7 Jan 10:00 (seats held for first-years); round 2 everyone Wed 13 Jan 10:00; add/drop 15-26 Feb. Waitlist: you are notified the minute a seat opens; last year the first 5 on most waitlists got in during add/drop. Allowed load 9 to 18 credits. Backups in the plan are tried automatically if a first choice is full.
+COURSES: ${JSON.stringify(C.map(c=>({id:c.id,title:c.t,uni:c.sc,dept:c.dept,credits:c.cr,time:DAYS[c.d]+" "+hr(c.s)+"-"+hr(c.e),language:{lectures:c.lang[0],slides:c.lang[1],exams:c.lang[2],assignments:c.lang[3]},countsAs:c.cnt,eligibility:c.el,prerequisites:c.req||[],missingPrerequisites:missingPre(c),note:c.why||"",seatsLeft:c.seat[1]-c.seat[0]})))}`}
+function fallback(q){q=q.toLowerCase();
+  if(/mgt630|hr|human resource/.test(q))return "Yes. MGT630 Human Resource Management is in another department, so it counts as a free elective. You can use up to 6 such credits, and it's approved automatically.\nSOURCE: xdept §1";
+  if(/waitlist|wait list/.test(q))return "If you're on a waitlist, you'll get a notification the minute a seat opens. Waitlists stay active until the end of add/drop (15 to 26 Feb).\nSOURCE: calendar §3";
+  if(/prereq|accounting|finance/.test(q))return "Corporate Finance (FIN710) requires Accounting. A course passed at another university counts: add it under About you > Courses you've already passed, no code needed, and the course unlocks.\nSOURCE: xdept §3";
+  if(/drop|code/.test(q))return "Careful: if you use a teacher's authorization code, you're enrolled directly and can't drop that course later.\nSOURCE: code §2";
+  if(/chinese|mandarin|中文/.test(q))return "Yes. Tick \"Chinese classes only\" in Find courses. Mandarin for Beginners (CHN101) and Business Mandarin I (CHN110) are registered here like any course, with no separate application. They give no degree credit but appear on your transcript.\nSOURCE: mtc §1";
+  if(/graduat|compulsory|required|requirement|credit/.test(q))return "You need 39 credits: 12 core, 12 track electives, 9 free electives and a 6-credit thesis. Your compulsory courses and what's left are on your Overview.\nSOURCE: rules §1";
+  if(/data|career|english/.test(q))return "For a data career, MBA6102 Business Analytics with Python (NTUST, fully in English, Tue evening) fits best. It counts as a free elective through the alliance.\nSOURCE: xdept §2";
+  if(/when|date|open|round/.test(q))return "Your round opens Thu 7 Jan at 10:00, with seats held for first-year students. Round 2 for everyone is Wed 13 Jan.\nSOURCE: calendar §1";
+  if(/ntu|ntust|alliance/.test(q))return "Up to 9 credits from NTU and NTUST count as free electives. Their courses are in the same search, with the number of alliance seats shown.\nSOURCE: xdept §2";
+  return "I couldn't find an official rule that answers this, so I won't guess. Send it in Help > Ask a question: it goes to the right office, with a reply within 1 working day.\nSOURCE: none";}
+const SRCRE=/\n?\s*SOURCE:\s*([a-z]+)?\s*(§\s*\d+)?[^\n]*\s*$/i;
+function srcChip(d,ans){const m=ans.match(SRCRE),id=m&&m[1]&&DOCS[m[1].toLowerCase()]?m[1].toLowerCase():null,sec=m&&m[2]?m[2].replace(/\s/g,""):"";d.textContent=ans.replace(SRCRE,"").trim();const b=document.createElement(id?"button":"a");b.className="srcchip"+(id?"":" none");if(id){b.type="button";b.dataset.doc=id;if(sec)b.dataset.sec=sec;b.innerHTML=ic("doc")+` Source: ${DOCS[id].t}${sec?" "+sec:""}`}else{b.href="#help";b.innerHTML=ic("help")+" No official source found. Ask the office"}d.appendChild(b)}
+async function ask(q){if(busy||!q.trim())return;busy=true;$("#sugg").innerHTML="";addMsg("me",q);chatLog.push({role:"user",content:q});const d=addMsg("bot","…");
+  let ans="";
+  try{if(sampleFn){const r=await sampleFn([{role:"user",content:context()},{role:"assistant",content:"Understood. I'll answer from these facts only."},...chatLog],{cache:false,modelTier:"quick",onText:({text})=>{d.textContent=text.replace(/\n?\s*SOURCE:[^\n]*$/i,"").replace(/\n?\s*SOU?R?C?E?:?$/,"");$("#msgs").scrollTop=1e6}});ans=r.text}else{await new Promise(r=>setTimeout(r,500));ans=fallback(q)}}
+  catch(e){ans=fallback(q)}
+  if(!SRCRE.test(ans))ans+="\nSOURCE: none";srcChip(d,ans);chatLog.push({role:"assistant",content:ans});$("#msgs").scrollTop=1e6;busy=false;}
+function openChat(){$("#chat").classList.add("on");if(!$("#msgs").children.length){addMsg("bot",`Hi ${prof.name||"there"}! I can answer questions about courses, credits and registration, using the official rules and your plan.`);$("#sugg").innerHTML=SUG.map(x=>`<button type="button">${x}</button>`).join("")}$("#chatq").focus()}
+$("#fab").onclick=()=>$("#chat").classList.contains("on")?$("#chat").classList.remove("on"):openChat();
+$("#chatx").onclick=()=>$("#chat").classList.remove("on");
+$("#sugg").addEventListener("click",e=>{const b=e.target.closest("button");if(b)ask(b.textContent)});
+$("#chatf").addEventListener("submit",e=>{e.preventDefault();const q=$("#chatq").value;$("#chatq").value="";ask(q)});
+window.claude?.use?.("sample").then(f=>{sampleFn=f||null}).catch(()=>{});
+// routing
+const VIEWS=[["login","Sign in",""],["welcome","Welcome",""],["intro","How it works",""],["home","Home","首頁"],["profile","About you","關於我"],["catalog","Find courses","找課程"],["plan","My plan","我的課表"],["register","Registration","選課登記"],["help","Help","協助"],["pains","Pain points","痛點"]];
+const STEPS=[["profile","About you","關於我","Your studies",0],["catalog","Find courses","找課程","What fits you",2],["plan","Build your plan","我的課表","With backups",3],["register","Register","選課登記","Thu 7 Jan",4]];
+const SIC={profile:"user",catalog:"search",plan:"cal",register:"check"};
+function nav(){$("#nav").innerHTML=`<a href="#home" data-v="home" class="side"><span class="n">${ic("home")}</span><span><b>${zh?"首頁":"Overview"}</b></span></a><span class="sidelab">Your 4 steps</span>`+STEPS.map(([k,e,z,sub,d],i)=>`<a href="#${k}" data-v="${k}" data-step="${i}" class="${done[d]?"done":""}"><span class="n">${done[d]?"✓":i+1}</span><span><b>${zh?z:e}</b><small>${sub}</small></span></a>`).join("")+`<div class="sidehelp"><a href="#help" data-v="help" class="side"><span class="n">${ic("help")}</span><span><b>${zh?"協助":"Help"}</b></span></a><button class="explain" id="explain" type="button">${ic("tour")} Explain this page</button></div>`;$("#explain").onclick=()=>startTour();route()}
+function route(){
+  let v=(location.hash||"#home").slice(1),k=VIEWS.some(x=>x[0]===v)?v:"home";
+  if(!signed&&k!=="login"){if(location.hash!=="#login"){location.hash="#login";return}k="login"}
+  document.body.classList.toggle("pre",k==="login"||k==="welcome"||k==="intro");
+  if(TOURS[k]&&ld("fam","pro")!=="pro"&&!ld("tourp",{})[k]&&!$("#tour").classList.contains("on"))setTimeout(()=>{if(curView()===k)startTour(k)},600);
+  if(k==="intro")introShow();
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+k));
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===k));
+  if(k==="home"&&!done[1]){done[1]=true;sv("route2",done)}
+  closeD();window.scrollTo(0,0);home();cat();document.querySelectorAll("#nav a[data-step]").forEach(a=>{const st=STEPS.find(x=>x[0]===a.dataset.v);a.classList.toggle("done",!!done[st[4]]);a.querySelector(".n").textContent=done[st[4]]?"✓":STEPS.indexOf(st)+1});
+}
+window.addEventListener("hashchange",route);
+["q","fLang","fCount","fSchool","fDay","fElig","fReco","fLearn"].forEach(i=>$("#"+i).addEventListener("input",cat));
+document.addEventListener("click",e=>{const dc=e.target.closest("[data-doc]");if(dc){openDoc(dc.dataset.doc,dc.dataset.sec);return}
+  const ap=e.target.closest("[data-addpassed]");if(ap){const n=ap.dataset.addpassed;prof.passed.push({n,code:"",w:"Another university"});sv("prof",prof);const id=$("#drawer").classList.contains("on")?($("#drawer").querySelector("[data-add]")||{}).dataset?.add:null;render();if(id)openC(id);toast(n+" added to your passed courses");return}
+  const rp=e.target.closest("[data-rmpassed]");if(rp){prof.passed.splice(+rp.dataset.rmpassed,1);sv("prof",prof);render();return}
+  const sb=e.target.closest("[data-sort]");if(sb){const k=sb.dataset.sort;sortD=sortK===k?-sortD:1;sortK=k;cat();return}
+  const t=e.target.closest("[data-p],[data-open],[data-add],[data-bkfor],[data-rm],[data-up],[data-rmbk],.st");
+  if(!t)return;
+  if(t.dataset.p&&GAINS[t.dataset.p]){const g=GAINS[t.dataset.p];$("#popc").innerHTML=`<b>${t.dataset.p} · ${g.n}</b><p style="margin-top:4px;opacity:.85">Gain from our interviews</p><q>${g.q}</q>`;$("#pop").classList.add("on");return}
+  if(t.dataset.p){const p=PAINS[t.dataset.p];$("#popc").innerHTML=`<b>${t.dataset.p} · ${p.n}</b><p style="margin-top:4px;opacity:.85">Rank ${p.r} of 14 · RICE ${p.s}${TOP.includes(t.dataset.p)?" · Top 4 priority":""}</p><q>${p.q}</q><p style="margin-top:8px"><b>Feature:</b> ${p.f}</p>`;$("#pop").classList.add("on");return}
+  if(t.dataset.open)openC(t.dataset.open);
+  else if(t.dataset.add)add(t.dataset.add,false);
+  else if(t.dataset.bkfor)add(t.dataset.bkfor,true);
+  else if(t.dataset.rm){plan.splice(+t.dataset.rm,1);save();toast("Removed. Saved.")}
+  else if(t.dataset.up){const i=+t.dataset.up;if(i>0){[plan[i-1],plan[i]]=[plan[i],plan[i-1]];save()}}
+  else if(t.dataset.rmbk){plan[+t.dataset.rmbk].bk=null;save()}
+  else if(t.classList.contains("st")){const i=+t.dataset.i;done[i]=!done[i];sv("route2",done);home()}
+});
+$("#docx").onclick=closeDoc;$("#docshade").onclick=closeDoc;
+$("#popx").onclick=()=>$("#pop").classList.remove("on");
+$("#shade").onclick=closeD;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeD();closeDoc();$("#pop").classList.remove("on")}});
+$("#go").onclick=runReg;
+$("#ask").addEventListener("submit",e=>{e.preventDefault();const m=$("#msg").value.trim();if(!m)return;const t=$("#topic").value;tickets.unshift({t,m,st:0,off:t==="System problem"?"IT help desk · Mr. Lee":t==="Eligibility or approval"?"Programme office · Ms. Hsu":"International Affairs · registration desk"});sv("tickets",tickets);$("#msg").value="";tix();toast("Question sent. Reply by tomorrow 17:00");setTimeout(()=>{tickets[0].st=1;tix()},2500)});
+$("#retour").onclick=()=>{sv("tourp",{});if(ld("fam","pro")==="pro")sv("fam","some");location.hash="#home";toast("Tours are back on. Each page explains itself once.")};
+$("#buddy").onclick=()=>toast("Sofia will see your message now");
+function setTags(){document.body.classList.toggle("notags",!tags);$("#tagBtn").setAttribute("aria-pressed",tags);$("#tagBtn").textContent=tags?"Hide pain points":"Show pain points";sv("tags2",tags)}
+$("#tagBtn").onclick=()=>{tags=!tags;setTags();$("#pop").classList.remove("on")};
+$("#langBtn").onclick=()=>{zh=!zh;$("#langBtn").textContent=zh?"English":"中文";$("#langBtn").setAttribute("aria-pressed",zh);nav();toast(zh?"每一頁都有中文版本 (demo: menu only)":"Every page is available in English")};
+setTags();render();nav();
+setInterval(home,60000);
+}
+</script>
+</body>
+</html>
